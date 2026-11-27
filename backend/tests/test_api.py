@@ -8,8 +8,12 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.name}"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, select  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
 
+from app import bootstrap  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Profile, TaskTemplate, UserTask  # noqa: E402
 from app.seed import reset_and_seed  # noqa: E402
 
 PASSWORD = "rennes2026"
@@ -146,3 +150,35 @@ def test_submission_requires_a_valid_source(client):
         "sources": [{"url": "not-a-url"}],
     })
     assert r.status_code == 422
+
+
+
+def test_startup_loads_sql_demo_once(tmp_path, monkeypatch):
+    filename = (tmp_path / "startup.db").as_posix()
+    engine = create_engine(f"sqlite:///{filename}")
+    sessions = sessionmaker(bind=engine)
+    monkeypatch.setattr(bootstrap, "SessionLocal", sessions)
+    alex_query = select(Profile).where(Profile.email == "alex@demo.student")
+    admission_query = (
+        select(UserTask)
+        .join(Profile)
+        .join(TaskTemplate)
+        .where(Profile.email == "alex@demo.student", TaskTemplate.key == "confirm_admission")
+    )
+    try:
+        with TestClient(app):
+            pass
+        with sessions.begin() as db:
+            alex = db.scalars(alex_query).one()
+            admission = db.scalars(admission_query).one()
+            assert admission.status == "done"
+            alex.headline = "Updated after first startup"
+            admission.status = "todo"
+
+        with TestClient(app):
+            pass
+        with sessions() as db:
+            assert db.scalars(alex_query).one().headline == "Updated after first startup"
+            assert db.scalars(admission_query).one().status == "todo"
+    finally:
+        engine.dispose()

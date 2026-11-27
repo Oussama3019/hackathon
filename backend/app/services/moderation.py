@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session
 
+from ..dao import catalog, submissions
 from ..models import Company, Programme, School, Submission
 
 STOPWORDS = {"de", "la", "le", "les", "du", "des", "d", "l", "of", "the", "and", "et", "a"}
@@ -50,19 +51,15 @@ def find_duplicates(db: Session, sub: Submission) -> list[dict]:
     site = domain(sub.payload.get("website"))
     candidates: list[tuple[str, int, str, str | None, str]] = []
     if sub.kind == "school":
-        candidates = [("school", s.id, s.name, s.website, s.city) for s in db.query(School).all()]
+        candidates = [("school", s.id, s.name, s.website, s.city) for s in catalog.schools(db)]
     elif sub.kind == "company":
-        candidates = [("company", c.id, c.name, c.website, c.city) for c in db.query(Company).all()]
-    elif sub.kind == "programme":
+        candidates = [("company", c.id, c.name, c.website, c.city) for c in catalog.companies(db)]
+    elif sub.kind == "programme" and sub.payload.get("school_id") is not None:
         candidates = [
             ("programme", p.id, p.name, None, p.school.name)
-            for p in db.query(Programme).filter(Programme.school_id == sub.payload.get("school_id")).all()
+            for p in catalog.programmes(db, sub.payload["school_id"])
         ]
-    pending = (
-        db.query(Submission)
-        .filter(Submission.kind == sub.kind, Submission.status == "PENDING", Submission.id != sub.id)
-        .all()
-    )
+    pending = submissions.other_pending(db, sub.kind, sub.id)
     candidates += [
         ("submission", p.id, p.payload.get("name", ""), p.payload.get("website"), p.payload.get("city", ""))
         for p in pending
@@ -98,12 +95,12 @@ def apply_submission(db: Session, sub: Submission) -> int:
             website=p.get("website") or "", sector=p.get("sector") or "", description=p.get("description", ""),
         )
     else:
-        if not p.get("school_id") or db.get(School, p["school_id"]) is None:
+        if not p.get("school_id") or catalog.get_school(db, p["school_id"]) is None:
             raise ValueError("Programme submission must reference an existing school.")
         entity = Programme(
             school_id=p["school_id"], name=p["name"], level=p.get("level") or "Other",
             field=(p.get("fields") or [""])[0], description=p.get("description", ""),
         )
-    db.add(entity)
+    catalog.add(db, entity)
     db.flush()
     return entity.id

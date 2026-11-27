@@ -8,9 +8,10 @@ score, not a probability.
 """
 from dataclasses import dataclass
 
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
-from ..models import Answer, EducationRecord, Experience, Profile, ProfileTag, Question
+from ..dao import profiles, questions
+from ..models import Profile
 
 NEEDS = {
     "housing": {"label": "Housing", "emoji": "🏠", "question_category": "housing"},
@@ -114,33 +115,6 @@ def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int])
     return s
 
 
-def _accepted_counts(db: Session, need: str) -> dict[int, int]:
-    category = NEEDS[need]["question_category"]
-    rows = (
-        db.query(Answer.author_id)
-        .join(Question, Question.accepted_answer_id == Answer.id)
-        .filter(Question.category == category)
-        .all()
-    )
-    counts: dict[int, int] = {}
-    for (author_id,) in rows:
-        counts[author_id] = counts.get(author_id, 0) + 1
-    return counts
-
-
-def _load_profiles(db: Session):
-    return (
-        db.query(Profile)
-        .options(
-            selectinload(Profile.tags).selectinload(ProfileTag.tag),
-            selectinload(Profile.education).selectinload(EducationRecord.school),
-            selectinload(Profile.experiences).selectinload(Experience.company),
-        )
-        .filter(Profile.role == "student")
-        .all()
-    )
-
-
 def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int]) -> tuple[float, list[str]]:
     weights = WEIGHTS[need]
     signals = _signals(u, v, need, accepted_counts)
@@ -158,9 +132,9 @@ def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int]) ->
 def recommend(db: Session, user: Profile, need: str, limit: int = 6) -> list[dict]:
     if need not in WEIGHTS:
         raise ValueError(f"Unknown need: {need}")
-    accepted = _accepted_counts(db, need)
+    accepted = questions.accepted_answer_counts(db, NEEDS[need]["question_category"])
     results = []
-    for v in _load_profiles(db):
+    for v in profiles.matching_candidates(db):
         if v.id == user.id:
             continue
         total, reasons = score(user, v, need, accepted)

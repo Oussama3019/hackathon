@@ -10,6 +10,7 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
+from ..dao import checklist as tasks
 from ..models import Profile, TaskTemplate, UserTask
 
 
@@ -40,7 +41,8 @@ def matches(template: TaskTemplate, profile: Profile) -> bool:
 
 
 def generate_tasks(db: Session, profile: Profile) -> dict:
-    templates = db.query(TaskTemplate).all()
+    """Synchronize tasks within the caller's transaction."""
+    templates = tasks.templates(db)
     existing = {t.template_id: t for t in profile.tasks}
     added, removed = 0, 0
     for tpl in templates:
@@ -48,13 +50,13 @@ def generate_tasks(db: Session, profile: Profile) -> dict:
         if matches(tpl, profile):
             if task is None:
                 due = date.today() + timedelta(days=tpl.due_in_days) if tpl.due_in_days else None
-                db.add(UserTask(profile_id=profile.id, template_id=tpl.id, due_date=due))
+                tasks.add_task(db, UserTask(profile_id=profile.id, template_id=tpl.id, due_date=due))
                 added += 1
         elif task is not None and task.status != "done":
-            db.delete(task)
+            tasks.delete_task(db, task)
             removed += 1
-    db.commit()
-    db.refresh(profile)
+    db.flush()
+    db.expire(profile, ["tasks"])
     return {"added": added, "removed": removed}
 
 

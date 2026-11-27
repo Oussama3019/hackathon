@@ -21,6 +21,8 @@ Les annonces sont des mises en relation, sans paiement. La rubrique stages privi
 
 ## 2. Architecture fonctionnelle et technique
 
+Cette section présente les choix envisagés lors de la conception. Le prototype actuel et ses commandes de démarrage sont décrits dans [Architecture du prototype](#architecture-du-prototype).
+
 ```text
 Profil + situation + besoin exprimé
               |
@@ -301,13 +303,17 @@ npm install
 npm run dev
 ```
 
-La base SQLite (`backend/globalstudent.db`) est créée et remplie automatiquement au premier lancement.
+Au premier démarrage, FastAPI crée les tables dans `backend/globalstudent.db` (SQLite par défaut),
+puis charge les scripts de `backend/database/demo/` si la table des profils est vide.
+Les démarrages suivants conservent les comptes et leur progression.
 
 | Commande | Effet |
 | --- | --- |
-| `backend\.venv\Scripts\python -m app.seed` (depuis `backend/`) | Remet les données de démo à zéro (à faire avant chaque répétition) |
-| `backend\.venv\Scripts\python -m pytest` (depuis `backend/`) | Tests API (matching, roadmap, droits, forum, modération) |
+| `.venv\Scripts\python -m app.seed` (depuis `backend/`) | Supprime et recrée les tables de l’application dans la base configurée, puis charge la démo |
+| `.venv\Scripts\python -m pytest` (depuis `backend/`) | Tests API (matching, roadmap, droits, forum, modération) |
 | `npm run build` (depuis `frontend/`) | Build de prod : FastAPI sert alors aussi le site sur http://localhost:8000 |
+
+Réserve la commande de remise à zéro à une base de démonstration.
 
 Pour utiliser PostgreSQL / Supabase : définir `DATABASE_URL` (ex. `postgresql+psycopg://…`) et installer le driver.
 
@@ -333,32 +339,39 @@ Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
    détecté comme doublon.
 5. Extension : `/resources` (guide de Rennes, visa, CAF), reliés aux tâches de la roadmap.
 
-## Architecture
+## Architecture du prototype
 
-Monolithe modulaire : un frontend, une API, une base.
+GlobalStudent reste un monolithe modulaire avec un frontend React, une API FastAPI et une base SQL.
 
+```mermaid
+flowchart LR
+    UI[React] --> HTTP[Routeurs FastAPI]
+    HTTP --> Services[Services applicatifs et métier]
+    Services --> DAO[DAO SQLAlchemy]
+    DAO --> DB[(SQLite ou PostgreSQL)]
+    SQL[Scripts SQL de démonstration] --> Bootstrap[Initialisation]
+    Bootstrap --> DAO
+    Bootstrap --> Services
 ```
-backend/app/
-  main.py            entrée FastAPI (+ sert frontend/dist si présent)
-  models.py          modèles SQLAlchemy (education_records PAST/CURRENT/TARGET)
-  schemas.py         validation Pydantic des entrées
-  security.py        auth par token de session, rôle admin vérifié côté serveur
-  routers/           auth, profiles, checklist (roadmap), recommendations, schools,
-                     resources, questions, connections, submissions
-  services/
-    matching.py      score pondéré S(u,v|b) = Σ w_k(b)·s_k(u,v) + raisons
-    checklist.py     moteur de règles de la roadmap (idempotent, garde les tâches faites)
-    moderation.py    détection de doublons + création des entrées approuvées
-  seed.py            données fictives de Rennes
-frontend/src/
-  pages/             une page par écran
-  components/        UI partagée (cartes, carte Leaflet, matching, tâches…)
-  index.css          design system « carnet de route » (Tailwind v4)
-```
+
+| Emplacement | Responsabilité |
+| --- | --- |
+| `frontend/src/` | Pages React, composants et client API |
+| `backend/app/main.py`, `routers/`, `security.py` | Démarrage, routes HTTP et dépendances d’authentification |
+| `backend/app/schemas.py`, `serializers.py` | Validation Pydantic et projection des champs retournés par l’API |
+| `backend/app/services/` | Cas d’usage, règles de propriété, calcul du matching, roadmap, modération et transactions |
+| `backend/app/dao/` | Requêtes et opérations de persistance par domaine, sous la transaction du service appelant |
+| `backend/app/models.py`, `database.py` | Tables et relations SQLAlchemy, moteur et session par requête |
+| `backend/app/bootstrap.py`, `backend/database/demo/` | Création du schéma et chargement transactionnel du jeu de démonstration |
+
+Pour modifier la démo, édite le fichier SQL du domaine concerné. Par exemple, `03_roadmap_and_resources.sql`
+contient les règles de checklist et les guides. Le moteur de roadmap calcule les tâches à partir des profils
+et des règles, puis `05_roadmap_progress.sql` applique la progression initiale d’Alex.
+Le [guide d’onboarding](docs/ONBOARDING.md#10-demo-data) détaille les paramètres SQL et les étapes de modification.
 
 ## À faire avant la présentation
 
-- **Vérifier les guides administratifs** (`RESOURCES` dans `backend/app/seed.py`) : liens officiels et étapes.
+- **Vérifier les guides administratifs** (`backend/database/demo/03_roadmap_and_resources.sql`) : liens officiels et étapes.
   `last_verified` est volontairement vide (affiché « not verified yet ») : renseigner une date une fois vérifié.
 - Les noms de programmes et coordonnées des écoles sont simplifiés/approximatifs ; étudiants, entreprises,
   questions et messages sont fictifs.

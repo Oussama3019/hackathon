@@ -14,6 +14,7 @@ as a reference.
 3. [Demo accounts and demo script](#3-demo-accounts-and-demo-script)
 4. [Repository tour](#4-repository-tour)
 5. [Architecture](#5-architecture)
+   - [Backend changes](#backend-changes)
 6. [Data model](#6-data-model)
 7. [Business logic: roadmap, matching, moderation](#7-business-logic)
 8. [API reference](#8-api-reference)
@@ -168,7 +169,9 @@ hackathon/
 │   │   ├── schemas.py        ALL input validation (Pydantic) — what the browser is allowed to send
 │   │   ├── serializers.py    ORM object → JSON dict (controls which fields are public)
 │   │   ├── security.py       Password hashing, session tokens, get_current_user, require_admin
-│   │   ├── seed.py           Demo data (tags, schools, companies, people, task rules, guides, forum…)
+│   │   ├── bootstrap.py      Schema creation and transactional loading of the SQL fixtures
+│   │   ├── seed.py           Command-line entry point for a demo reset
+│   │   ├── dao/              SQLAlchemy queries and persistence operations by domain
 │   │   ├── routers/          HTTP endpoints, one file per domain
 │   │   │   ├── auth.py            login / logout / me / demo accounts
 │   │   │   ├── profiles.py        profiles, education, experiences, tags
@@ -179,10 +182,12 @@ hackathon/
 │   │   │   ├── questions.py       forum: questions, answers, votes, accept
 │   │   │   ├── connections.py     contact requests + messages
 │   │   │   └── submissions.py     contributions + admin moderation
-│   │   └── services/         Business logic, no HTTP code
+│   │   └── services/         Use cases, business rules and transaction boundaries
 │   │       ├── matching.py        the recommendation score + reasons
 │   │       ├── checklist.py       the roadmap rule engine
-│   │       └── moderation.py      duplicate detection + creating approved entries
+│   │       ├── moderation.py      duplicate detection + creating approved entries
+│   │       └── …                  auth, profiles, roadmap, catalog, forum, contacts and contributions
+│   ├── database/demo/        Numbered SQL fixtures for the demo
 │   └── tests/test_api.py     End-to-end API tests
 └── frontend/
     ├── index.html            Loads Google Fonts + main.tsx
@@ -212,19 +217,35 @@ A **modular monolith**: one frontend, one API, one database. No microservices.
 flowchart LR
     B[Browser<br/>React app] -- "/api/... + Bearer token" --> V[Vite dev server :5173<br/>proxy]
     V --> R[FastAPI routers]
-    R --> S[services/<br/>matching · checklist · moderation]
-    R --> M[(SQLAlchemy models<br/>SQLite or PostgreSQL)]
-    S --> M
+    R --> S[Application services]
+    S --> D[Domain DAOs]
+    D --> M[(SQLite or PostgreSQL)]
 ```
 
-**How a request flows (example: Alex ticks a task):**
+### Backend changes
+
+| Layer | What changed |
+| --- | --- |
+| HTTP | The route handlers validate request data with Pydantic, resolve the current user through the authentication dependency, and call the matching service. The routes and their input contracts remain compatible with the React client. [Routers](../backend/app/routers/), [authentication dependencies](../backend/app/security.py) |
+| Application services | Profile editing, catalog search, forum actions, contacts, submissions and sign-in now have their own service modules. Services check permissions, invoke the roadmap and matching rules, and commit related writes together. For example, editing a profile and regenerating its tasks share a transaction. [Services](../backend/app/services/), [profile updates](../backend/app/services/profiles.py) |
+| DAO | Domain files contain the SQLAlchemy queries and operations that persist records. FastAPI provides one SQLAlchemy session per request, which the service passes to the DAOs it uses. The DAO uses the caller’s transaction. [DAO modules](../backend/app/dao/), [session setup](../backend/app/database.py) |
+| Data model and API fields | The SQLAlchemy models define the tables and relationships. The serializers choose which fields to expose, including when a response may include a profile’s email. [Models](../backend/app/models.py), [serializers](../backend/app/serializers.py) |
+| Database startup | Startup creates the schema from the models and loads the SQL fixtures when the profile table is empty. The CLI uses the same loader for an explicit demo reset. [Bootstrap](../backend/app/bootstrap.py), [demo SQL](#10-demo-data) |
+
+The API translates a `ServiceError` into the existing HTTP status and JSON error body. Put a new permission
+check in its service, a new database query in the matching DAO, and request validation in its schema.
+The SQLite startup regression test verifies that a second start preserves changes to a profile and its
+roadmap. Run `python -m pytest` from the backend directory. [API tests](../backend/tests/test_api.py)
+
+**How a request flows when Alex ticks a task**
 
 1. `TaskItem.tsx` calls `api("/roadmap/tasks/12", { method: "PATCH", body: { status: "done" } })`.
 2. `api/client.ts` adds `Authorization: Bearer <token>` (token kept in `localStorage`).
 3. FastAPI validates the body with `TaskUpdate` (`schemas.py`) — anything else is rejected with **422**.
 4. `get_current_user` (`security.py`) finds the session row for the token → the user. **The user id never comes
    from the browser.**
-5. The router checks the task belongs to that user (otherwise **404**), saves, and returns the task + new progress.
+5. The roadmap service loads the task through `dao/checklist.py`, checks ownership (otherwise **404**),
+   records the change, and returns the task and updated progress.
 6. The page updates its local state; the progress ring re-renders.
 
 ### Authentication (demo-grade)
@@ -333,7 +354,7 @@ adding/removing an education record. The "Refresh" button calls `POST /roadmap/r
 Each task in the API response also carries its **guides** (`resource_slugs` of the template) and up to two
 **helpers** (the matching engine run with the template's `need`).
 
-The 13 templates are defined in `TASKS` in `seed.py` (e.g. `find_accommodation` when `housing_status = looking`,
+The 13 templates are defined in `database/demo/03_roadmap_and_resources.sql` (e.g. `find_accommodation` when `housing_status = looking`,
 `visa_documents` when a visa is needed before arrival, `internship_cv` when looking for an internship…).
 
 ### 7.2 Contextual matching — `services/matching.py`
@@ -398,7 +419,7 @@ internship if looking for one, else the first `SEEKING` need tag, else student l
    A school without a map pin gets the coordinates of its city (`CITY_COORDS`), falling back to Rennes.
 4. The submitter sees the status and the moderator's note on `/contribute`.
 
-### 7.4 Forum rules — `routers/questions.py`
+### 7.4 Forum rules — `services/questions.py`
 - Title ≥ 10 characters, body ≥ 20, blank text rejected.
 - Only the **author** can accept an answer; accepting the accepted answer again un-accepts it.
 - You cannot vote for your own answer; voting again removes your vote.
@@ -406,7 +427,7 @@ internship if looking for one, else the first `SEEKING` need tag, else student l
 - Administration questions show a reminder to double-check official sources — "accepted" means "it helped the
   author", not "officially correct".
 
-### 7.5 Contacts — `routers/connections.py`
+### 7.5 Contacts — `services/connections.py`
 Request with a message → recipient accepts or declines → once accepted, both can exchange messages (the request
 message becomes the first message). No duplicate request while one is pending/accepted (**409**); you cannot
 connect with yourself. No real-time: the page reloads data after each action.
@@ -543,9 +564,31 @@ Keep layouts working at phone width (375 px): the mobile bottom bar appears belo
 
 ## 10. Demo data
 
-Everything is in `backend/app/seed.py` (lists at the top of the file). **Students, companies, questions and
-messages are fictional.** Schools are real institutions with simplified descriptions/programme names and
-approximate coordinates.
+`backend/database/demo/` contains the SQL that loads the demo. Students, companies, questions and
+messages are fictional. Schools are real institutions with simplified programme names and approximate coordinates.
+
+| SQL file | Contents |
+| --- | --- |
+| [`01_catalog.sql`](../backend/database/demo/01_catalog.sql) | Tags, schools, programmes and companies |
+| [`02_profiles.sql`](../backend/database/demo/02_profiles.sql) | Accounts, education and work records, and profile tags |
+| [`03_roadmap_and_resources.sql`](../backend/database/demo/03_roadmap_and_resources.sql) | Task templates, eligibility rules and guides |
+| [`04_community.sql`](../backend/database/demo/04_community.sql) | Questions, answers, votes, contacts, messages and contributions |
+| [`05_roadmap_progress.sql`](../backend/database/demo/05_roadmap_progress.sql) | Alex’s initial task progress |
+
+`app/bootstrap.py` creates the tables from the SQLAlchemy models. If there are zero profiles, it loads the
+first four scripts, generates tasks with the same roadmap service used by the API, and applies the final
+script. The schema and demo data are loaded in one transaction. A failed load rolls back so the next
+startup can retry. Once profiles exist, subsequent startups preserve the existing data.
+
+The loader reads UTF-8 SQL with one statement ending in a semicolon per statement block. An
+`INSERT ... RETURNING id` preceded by `-- capture: school_ensai` exposes its generated ID as
+`:school_ensai` in later statements. Use this for foreign keys. `:seeded_at` and
+`:hours_ago_<N>` express times relative to the load; `:password_hash` is computed with the
+application’s password hasher. JSON columns take JSON literals inside SQL strings. Double apostrophes
+inside SQL strings, for example `'Alex''s guide'`.
+
+Run `python -m app.seed` from `backend/` to reload after editing a fixture. That command drops and
+recreates the app tables in the database selected by `DATABASE_URL`. Use a disposable demo database.
 
 | Person | Situation | Role in the story |
 | --- | --- | --- |
@@ -568,7 +611,7 @@ student visa application" is in progress.
 
 **Before a public demo:** the administrative guides summarise real procedures but were **not verified**
 (`last_verified` is empty, the UI shows "not verified yet"). Check each official link and step, then set
-`last_verified` (e.g. `date(2026, 12, 1)`) in `RESOURCES`.
+`last_verified` as an ISO date in the relevant `resources` row in `03_roadmap_and_resources.sql`.
 
 ---
 
@@ -581,21 +624,25 @@ student visa application" is in progress.
 - Search for leftovers with `git grep -i globalstudent`.
 
 ### Add a roadmap task
-Add an entry to `TASKS` in `seed.py`:
+Insert a row into `task_templates` in `03_roadmap_and_resources.sql`.
 
-```python
-dict(key="get_phone_plan", title="Get a French phone number", category="Money", order=45,
-     need="student_life", resources=["rennes-city-guide"],
-     conditions={"is_international": [True], "arrival_stage": ["before_arrival", "just_arrived"]},
-     description="Most procedures ask for a French phone number."),
+```sql
+INSERT INTO task_templates
+    (key, title, description, category, conditions, need, resource_slugs, sort_order, due_in_days)
+VALUES
+    ('get_phone_plan', 'Get a French phone number', 'Get a local contact number.', 'Money',
+     '{"is_international": [true], "arrival_stage": ["before_arrival", "just_arrived"]}',
+     'student_life', '["rennes-city-guide"]', 45, NULL);
 ```
 
-`category` should be one of the keys of `CATEGORY_META` in `routers/checklist.py` (that gives the emoji) and of
-`TASK_CATEGORY_COLOR` in `frontend/src/lib/meta.ts` (colour). Then reseed.
+The API uses `CATEGORY_META` in `services/roadmap.py` for the emoji and the frontend uses
+`TASK_CATEGORY_COLOR` in `frontend/src/lib/meta.ts` for the colour. Reset the demo to try the new task.
 
 ### Add a guide
-Add a dict to `RESOURCES` in `seed.py` (`slug` must be unique; `kind` is `city_guide`, `admin_guide` or
-`housing`). Reference its slug in a task's `resources` to show it on the roadmap. Reseed.
+
+Insert a row into `resources` in `03_roadmap_and_resources.sql`. Use a unique `slug` and one of
+`city_guide`, `admin_guide` or `housing` as the `kind`. To show it on the roadmap, include its slug
+in a template’s `resource_slugs` JSON array. Reset the demo to load the guide.
 
 ### Add a field to the profile
 1. `models.py` — add the column to `Profile`.
@@ -612,14 +659,14 @@ tests: `test_housing_matching_ranks_sarah_first_with_reasons` and `test_two_prof
 protect the demo story — if you change the story on purpose, update them.
 
 ### Add a new need (e.g. "health")
-Add the tag to `NEED_TAGS` (seed), the need to `NEEDS` and `WEIGHTS` (matching), and to `NEED_META`
+Add a `need` tag in `01_catalog.sql`, add the need to `NEEDS` and `WEIGHTS` (matching), and to `NEED_META`
 (frontend `meta.ts`), plus the `SIGNAL_LABEL` entries in `People.tsx` if you add new signals.
 If it needs a forum category, also extend `QuestionIn.category` (`schemas.py`) and `QUESTION_CATEGORIES`.
 
 ### Add an endpoint
-Create the function in the right router (or a new router file registered in `main.py`), validate input with a
-Pydantic schema, depend on `get_current_user` / `require_admin` when needed, return dicts built with
-`serializers.py`, add a type in `types/index.ts`, and add a test in `tests/test_api.py`.
+Declare the route in `routers/`, validate its input with a Pydantic schema and inject the actor with
+`get_current_user` or `require_admin` as needed. Put the use case in `services/` and its queries in
+`dao/`. Use `serializers.py` for response fields, then update the frontend API type and test the route.
 
 ### Use PostgreSQL / Supabase
 `pip install "psycopg[binary]"`, then set

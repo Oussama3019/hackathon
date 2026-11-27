@@ -3,13 +3,13 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .database import Base, SessionLocal, engine
-from .models import Profile
+from .bootstrap import initialize_database
 from .routers import (
     auth,
     checklist,
@@ -21,6 +21,7 @@ from .routers import (
     schools,
     submissions,
 )
+from .services.errors import ServiceError
 
 APP_NAME = os.getenv("APP_NAME", "GlobalStudent")
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -28,12 +29,7 @@ FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
-    with SessionLocal() as db:
-        if db.query(Profile).count() == 0:
-            from .seed import seed
-
-            seed(db)
+    initialize_database()
     yield
 
 
@@ -44,6 +40,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(ServiceError)
+async def handle_service_error(request: Request, error: ServiceError):
+    return await http_exception_handler(request, HTTPException(error.status_code, error.detail))
+
 
 for r in (auth, profiles, checklist, recommendations, schools, resources, questions, connections, submissions):
     app.include_router(r.router)
