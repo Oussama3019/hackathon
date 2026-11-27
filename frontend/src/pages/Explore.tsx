@@ -45,7 +45,7 @@ export default function Explore() {
         Schools and programmes on a map — each one linked to the students who study there.
       </PageHeader>
 
-      <div className="card-flat mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="card-flat mb-6 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
         <input className="input lg:col-span-2" placeholder="🔍 Search a school or a city…" value={f.q} onChange={(e) => set("q", e.target.value)} aria-label="Search" />
         {([
           ["country", "All countries", facets.data?.countries],
@@ -65,7 +65,7 @@ export default function Explore() {
 
       {schools.error && <ErrorBox message={schools.error} onRetry={schools.reload} />}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <SchoolMap schools={schools.data ?? []} selectedId={selected} onSelect={(id) => setSelected(id)} focus={focus} height={560} />
         <div className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
           <div className="text-sm font-bold text-ink-soft">{schools.data?.length ?? 0} schools</div>

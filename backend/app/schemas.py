@@ -1,5 +1,6 @@
 """Pydantic input schemas (validation of everything the browser sends)."""
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 
@@ -130,4 +131,128 @@ class SubmissionIn(BaseModel):
 
 
 class ReviewIn(BaseModel):
+    note: str = Field(default="", max_length=1000)
+
+
+# =========================================================================== QUEST SYSTEM
+# One form per category (spec §2.2): FastAPI picks the right model from "category".
+class _QuestBase(BaseModel):
+    title: str = Field(min_length=6, max_length=140)
+    description: str = Field(min_length=15, max_length=3000)
+    city: str = Field(min_length=2, max_length=80)
+    area: str = Field(default="", max_length=120)  # neighbourhood only, never an address
+    visibility: Literal["public", "city"] = "public"
+    chain_id: int | None = None
+
+    @field_validator("title", "description", "city")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("must not be empty")
+        return v.strip()
+
+
+class FindExchangeIn(_QuestBase):
+    category: Literal["find_exchange"]
+    mode: Literal["request", "offer"]
+    kind: Literal["housing", "roommate", "furniture", "books", "bike", "services", "other"]
+    price: float | None = Field(default=None, ge=0, le=100000)  # price if offer, budget if request
+    move_in: date | None = None  # housing / roommate
+    condition: Literal["new", "good", "fair"] | None = None  # items
+    available_until: date | None = None
+
+
+class SocialIn(_QuestBase):
+    category: Literal["social"]
+    kind: Literal["coffee", "sport", "games", "culture", "explore", "study", "other"]
+    start_at: datetime
+    max_participants: int = Field(ge=2, le=200)
+    online: bool = False
+    level: str = Field(default="", max_length=80)  # optional skill level / requirements
+
+
+class HelpLearnIn(_QuestBase):
+    category: Literal["help_learn"]
+    mode: Literal["request", "offer"]
+    kind: Literal["paperwork", "moving", "cv", "tutoring", "studies", "orientation", "other"]
+    online: bool = False
+    deadline: date | None = None
+    skills: list[str] = Field(default_factory=list, max_length=8)
+    exchange: str = Field(default="", max_length=200)  # optional expected contribution in return
+    max_participants: int | None = Field(default=None, ge=1, le=50)
+
+
+class ChallengeIn(_QuestBase):
+    category: Literal["challenge"]
+    kind: Literal["guide", "event", "database", "tournament", "other"] = "guide"
+    objective: str = Field(min_length=10, max_length=300)
+    deadline: date
+    expected_contributions: list[str] = Field(min_length=1, max_length=12)
+    completion_criteria: str = Field(min_length=5, max_length=300)
+    max_participants: int | None = Field(default=None, ge=2, le=200)
+
+
+QuestIn = Annotated[Union[FindExchangeIn, SocialIn, HelpLearnIn, ChallengeIn], Field(discriminator="category")]
+
+
+class JoinIn(BaseModel):
+    message: str = Field(default="", max_length=500)
+
+
+class QuestStatusIn(BaseModel):
+    status: Literal["IN_PROGRESS", "CANCELLED"]
+
+
+class CompleteIn(BaseModel):
+    # who actually took part / helped; empty = every joined participant
+    participant_ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+class ConfirmIn(BaseModel):
+    confirm: bool = True
+
+
+class ContributionIn(BaseModel):
+    role: str = Field(default="", max_length=120)
+    description: str = Field(min_length=10, max_length=2000)
+
+
+class ChainIn(BaseModel):
+    title: str = Field(min_length=6, max_length=140)
+    description: str = Field(default="", max_length=2000)
+    city: str = Field(default="", max_length=80)
+    emoji: str = Field(default="🧭", max_length=8)
+
+
+class ChainQuestIn(BaseModel):
+    quest_id: int
+
+
+class LinkIn(BaseModel):
+    label: str = Field(min_length=2, max_length=120)
+    url: HttpUrl
+
+
+class KnowledgeIn(BaseModel):
+    title: str = Field(min_length=10, max_length=160)
+    summary: str = Field(min_length=20, max_length=1500)
+    duration: str = Field(default="", max_length=120)
+    advice: list[str] = Field(default_factory=list, max_length=10)
+    difficulties: list[str] = Field(default_factory=list, max_length=10)
+    documents: list[str] = Field(default_factory=list, max_length=10)
+    websites: list[LinkIn] = Field(default_factory=list, max_length=10)
+
+
+class KnowledgeTipIn(BaseModel):
+    text: str = Field(min_length=10, max_length=600)
+
+
+class ReportIn(BaseModel):
+    target_type: Literal["quest", "profile", "knowledge"]
+    target_id: int
+    reason: str = Field(min_length=5, max_length=1000)
+
+
+class ResolveIn(BaseModel):
+    action: Literal["complete", "cancel"]
     note: str = Field(default="", max_length=1000)

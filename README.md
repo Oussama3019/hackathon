@@ -330,6 +330,13 @@ Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
 
 ## Parcours de démonstration (3 min)
 
+**Démo principale : le Quest System** (scénario détaillé dans [docs/QUESTS.md](docs/QUESTS.md#6-demo-scenario-spec-121)) :
+Alex publie une quête logement → Sarah la rejoint → Alex la marque terminée → Sarah confirme (+60 XP) →
+Alex rédige une fiche de connaissance → rejoint le café d'accueil de la chaîne « Your first month in Rennes » →
+échange ses Campus Coins contre un café. Le bouton 🎭 en bas à gauche change de compte en un clic.
+
+Extensions possibles :
+
 1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (1/10 faite, 1 en cours).
 2. **Matching** — bloc « Students who can help you » → *Housing* : Sarah (95 %) et ses raisons → *Connect*.
 3. **Explore** — `/explore` : carte de Rennes, fiche ENSAI avec ses étudiants.

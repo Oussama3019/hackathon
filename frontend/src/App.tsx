@@ -19,6 +19,12 @@ import Resources, { ResourcePage } from "./pages/Resources";
 import RoadmapPage from "./pages/RoadmapPage";
 import SchoolPage from "./pages/SchoolPage";
 import Support from "./pages/Support";
+import Chains, { ChainPage } from "./pages/quests/Chains";
+import Knowledge, { KnowledgePage } from "./pages/quests/Knowledge";
+import NewQuest from "./pages/quests/NewQuest";
+import QuestBoard from "./pages/quests/QuestBoard";
+import QuestDetail from "./pages/quests/QuestDetail";
+import Rewards from "./pages/quests/Rewards";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -32,6 +38,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function ProfileRoute() {
   const { id } = useParams();
   return <ProfilePage key={id} />;
+}
+
+/** Remount the quest page when the id changes, so local state is reset. */
+function QuestRoute() {
+  const { id } = useParams();
+  return <QuestDetail key={id} />;
 }
 
 function NotFound() {
@@ -62,6 +74,14 @@ export default function App() {
             >
               <Route path="/home" element={<Dashboard />} />
               <Route path="/roadmap" element={<RoadmapPage />} />
+              <Route path="/quests" element={<QuestBoard />} />
+              <Route path="/quests/new" element={<NewQuest />} />
+              <Route path="/quests/:id" element={<QuestRoute />} />
+              <Route path="/chains" element={<Chains />} />
+              <Route path="/chains/:id" element={<ChainPage />} />
+              <Route path="/knowledge" element={<Knowledge />} />
+              <Route path="/knowledge/:id" element={<KnowledgePage />} />
+              <Route path="/rewards" element={<Rewards />} />
               <Route path="/people" element={<People />} />
               <Route path="/profile/edit" element={<EditProfile />} />
               <Route path="/profile/:id" element={<ProfileRoute />} />

@@ -13,10 +13,10 @@ const PROBLEMS = [
 ];
 
 const PILLARS = [
-  { emoji: "🪪", title: "Profile & Roadmap", text: "Your past, present and future schools — turned into a personal to-do list.", color: "bg-sun", tilt: "tilt-l" },
-  { emoji: "🧭", title: "Explore", text: "A map of schools and programmes, linked to the students who study there.", color: "bg-sky", tilt: "tilt-r" },
-  { emoji: "💬", title: "Community", text: "Questions & answers that stay findable, and people you can contact.", color: "bg-pink", tilt: "tilt-l" },
-  { emoji: "📚", title: "Resources", text: "City guides and step-by-step paperwork guides, linked to your roadmap.", color: "bg-mint", tilt: "tilt-r" },
+  { emoji: "📌", title: "Quests", text: "Post what you need or what you can offer: a room, a coffee, help with paperwork, a city guide. Students make it happen together.", color: "bg-sun" },
+  { emoji: "🪪", title: "Profile & Roadmap", text: "Your past, present and future schools, turned into a personal to-do list.", color: "bg-lilac" },
+  { emoji: "🤝", title: "Community", text: "The right person for your need, and answers that stay findable.", color: "bg-pink" },
+  { emoji: "🧭", title: "Explore", text: "Schools on a map and step-by-step guides for your new city.", color: "bg-mint" },
 ];
 
 const INSPIRATIONS = [
@@ -25,6 +25,7 @@ const INSPIRATIONS = [
   ["StackExchange", "Q&A with accepted answers", "…for housing, visas, internships"],
   ["Rate Your Music", "a database built by its users", "…schools & companies, with sources"],
   ["Welcome desks", "arrival checklists", "…personalised to your situation"],
+  ["Craigslist & Meetup", "listings and activities", "…as quests that reward genuine help"],
 ];
 
 const CIRCLE = ["You join", "You share your journey & needs", "You meet the right people", "You live new experiences", "You help the next students"];
@@ -45,7 +46,7 @@ export default function Landing() {
       </header>
 
       {/* HERO */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-6 md:grid-cols-[1.15fr_1fr]">
+      <section className="mx-auto grid grid-cols-1 max-w-6xl items-center gap-10 px-4 pb-16 pt-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div>
           <div className="hand mb-3 text-3xl text-tomato">bienvenue à Rennes 👋</div>
           <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl">
@@ -106,8 +107,8 @@ export default function Landing() {
             the students who already solved these problems keep that knowledge in private chats.
           </p>
           <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
-            {PROBLEMS.map((p, i) => (
-              <div key={p.text} className={`card ${p.color} ${i % 2 ? "tilt-r" : "tilt-l"} flex items-center gap-3 p-4`}>
+            {PROBLEMS.map((p) => (
+              <div key={p.text} className={`card ${p.color} flex items-center gap-3 p-4`}>
                 <span className="text-3xl">{p.emoji}</span>
                 <span className="font-bold">{p.text}</span>
               </div>
@@ -122,9 +123,9 @@ export default function Landing() {
         <h2 className="mt-1 text-center text-4xl font-extrabold">
           Every student's journey can become <span className="marker">a resource for someone else</span>.
         </h2>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {PILLARS.map((p) => (
-            <div key={p.title} className={`card ${p.tilt} p-5`}>
+            <div key={p.title} className="card p-5">
               <span className={`grid h-14 w-14 place-items-center rounded-2xl border-2 border-ink ${p.color} text-3xl shadow-pop-sm`}>{p.emoji}</span>
               <h3 className="mt-4 text-xl font-extrabold">{p.title}</h3>
               <p className="mt-2 text-ink-soft">{p.text}</p>
@@ -141,7 +142,7 @@ export default function Landing() {
         <h2 className="text-center text-3xl font-extrabold">Borrowed good ideas, stitched together around you</h2>
         <div className="card mt-8 divide-y-2 divide-ink/10 overflow-hidden">
           {INSPIRATIONS.map(([name, take, twist]) => (
-            <div key={name} className="grid gap-1 p-4 sm:grid-cols-[150px_1fr_1.3fr] sm:items-center">
+            <div key={name} className="grid grid-cols-1 gap-1 p-4 sm:grid-cols-[150px_minmax(0,1fr)_minmax(0,1.3fr)] sm:items-center">
               <span className="font-display text-lg font-extrabold">{name}</span>
               <span className="text-ink-soft">{take}</span>
               <span className="hand text-2xl text-tomato">{twist}</span>

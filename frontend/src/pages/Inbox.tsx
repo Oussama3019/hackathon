@@ -85,7 +85,7 @@ export default function Inbox() {
       {data.incoming.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 text-xl font-extrabold">✋ Requests for you</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.incoming.map((c) => (
               <div key={c.id} className="card tape bg-sun-soft p-5">
                 <PersonLine profile={c.other} sub={`${c.need ? `${NEED_META[c.need]?.emoji} ${NEED_META[c.need]?.label} · ` : ""}${timeAgo(c.created_at)}`} />
@@ -100,7 +100,7 @@ export default function Inbox() {
         </section>
       )}
 
-      <section className="grid gap-6 md:grid-cols-[300px_1fr]">
+      <section className="grid grid-cols-1 gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className="min-w-0 space-y-2">
           <h2 className="mb-1 text-xl font-extrabold">💬 Conversations</h2>
           {data.accepted.length === 0 && <p className="text-sm text-ink-soft">No conversation yet.</p>}

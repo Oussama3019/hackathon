@@ -121,7 +121,7 @@ export default function EditProfile() {
 
       <form onSubmit={save}>
         <Section title="📍 My situation">
-          <div className="grid gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             {(["arrival_stage", "housing_status", "internship_status"] as const).map((field) => (
               <fieldset key={field}>
                 <legend className="label">{field === "arrival_stage" ? "Arrival" : field === "housing_status" ? "Housing" : "Internship"}</legend>
@@ -136,7 +136,7 @@ export default function EditProfile() {
               </fieldset>
             ))}
           </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>
               <label className="label" htmlFor="city_current">Current city</label>
               <input id="city_current" className="input" value={form.city_current} onChange={(e) => set("city_current", e.target.value)} />
@@ -181,7 +181,7 @@ export default function EditProfile() {
                 </div>
               </div>
             </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label className="label" htmlFor="name">Name</label>
                 <input id="name" className="input" value={form.full_name} onChange={(e) => set("full_name", e.target.value)} />
@@ -221,7 +221,7 @@ export default function EditProfile() {
             </li>
           ))}
         </ul>
-        <form onSubmit={addEducation} className="mt-4 grid gap-3 md:grid-cols-[1.4fr_1.4fr_auto_auto_auto_auto]">
+        <form onSubmit={addEducation} className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_auto_auto_auto_auto]">
           <select className="input" required value={edu.school_id} onChange={(e) => setEdu({ ...edu, school_id: e.target.value })} aria-label="School">
             <option value="">Choose a school…</option>
             {schools.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -273,7 +273,7 @@ export default function EditProfile() {
             </li>
           ))}
         </ul>
-        <form onSubmit={addExperience} className="mt-4 grid gap-3 md:grid-cols-[1fr_1.3fr_auto_auto]">
+        <form onSubmit={addExperience} className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto_auto]">
           <select className="input" required value={exp.company_id} onChange={(e) => setExp({ ...exp, company_id: e.target.value })} aria-label="Company">
             <option value="">Company…</option>
             {companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

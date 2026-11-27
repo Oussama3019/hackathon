@@ -5,7 +5,7 @@ import { Avatar, Chip, Empty, ErrorBox, Loading, PageHeader, useToast } from "..
 import { useAuth } from "../lib/auth";
 import { SCHOOL_TYPES, timeAgo } from "../lib/meta";
 import { useApi } from "../lib/useApi";
-import type { Submission } from "../types";
+import type { ProfileCard, QuestCard, Submission } from "../types";
 import { STATUS_CHIP } from "./Contribute";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -44,7 +44,7 @@ function SubmissionCard({ s, onDone }: { s: Submission; onDone: () => void }) {
         <Chip color={STATUS_CHIP[s.status].color}>{STATUS_CHIP[s.status].label}</Chip>
       </div>
 
-      <dl className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
         {s.school && (<><dt className="font-bold">School</dt><dd>{s.school.name}</dd></>)}
         {Object.entries(s.payload)
           .filter(([k, v]) => FIELD_LABELS[k] && v !== "" && v !== null && !(Array.isArray(v) && !v.length))
@@ -101,6 +101,53 @@ function SubmissionCard({ s, onDone }: { s: Submission; onDone: () => void }) {
   );
 }
 
+interface Attention {
+  disputed: (QuestCard & { completions: { profile: ProfileCard; status: string }[] })[];
+  reports: { id: number; target_type: string; target_id: number; reason: string; created_at: string; reporter: ProfileCard }[];
+}
+
+/** Disputed quests (no rewards until resolved) and reports from the community. */
+function QuestAttention() {
+  const { data, reload } = useApi<Attention>("/admin/quests/attention");
+  const toast = useToast();
+  if (!data || (data.disputed.length === 0 && data.reports.length === 0)) return null;
+  const resolve = async (id: number, action: "complete" | "cancel") => {
+    await api(`/admin/quests/${id}/resolve`, { body: { action } });
+    toast(action === "complete" ? "Quest validated, rewards paid" : "Quest cancelled", "🛡️");
+    reload();
+  };
+  const link = (r: Attention["reports"][number]) =>
+    r.target_type === "quest" ? `/quests/${r.target_id}` : r.target_type === "knowledge" ? `/knowledge/${r.target_id}` : `/profile/${r.target_id}`;
+  return (
+    <section className="card mb-10 space-y-4 bg-tomato-soft p-5">
+      <h2 className="text-xl font-extrabold">⚠️ Quests that need you</h2>
+      {data.disputed.map((q) => (
+        <div key={q.id} className="card-flat flex flex-wrap items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <Link to={`/quests/${q.id}`} className="font-bold hover:underline">{q.title}</Link>
+            <div className="text-xs text-ink-soft">
+              disputed · {q.completions.map((c) => `${c.profile.full_name.split(" ")[0]}: ${c.status.toLowerCase()}`).join(" · ")}
+            </div>
+          </div>
+          <button className="btn btn-sm btn-mint" onClick={() => resolve(q.id, "complete")}>Validate & pay</button>
+          <button className="btn btn-sm" onClick={() => resolve(q.id, "cancel")}>Cancel quest</button>
+        </div>
+      ))}
+      {data.reports.map((r) => (
+        <div key={r.id} className="card-flat flex flex-wrap items-center gap-3 p-3">
+          <div className="min-w-0 flex-1">
+            <Link to={link(r)} className="font-bold hover:underline">Report on a {r.target_type}</Link>
+            <div className="text-xs text-ink-soft">“{r.reason}” — {r.reporter.full_name} · {timeAgo(r.created_at)}</div>
+          </div>
+          <button className="btn btn-sm" onClick={async () => { await api(`/admin/reports/${r.id}/close`, { method: "POST" }); reload(); }}>
+            Close
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export default function Admin() {
   const { user } = useAuth();
   const [status, setStatus] = useState<Submission["status"]>("PENDING");
@@ -113,6 +160,7 @@ export default function Admin() {
       <PageHeader kicker="moderation" title="Review queue" emoji="🛡️">
         Check the sources, watch for duplicates, then approve or reject. Approved entries join the shared database instantly.
       </PageHeader>
+      <QuestAttention />
       <div className="mb-6 flex gap-2">
         {(["PENDING", "APPROVED", "REJECTED"] as const).map((st) => (
           <button key={st} className={`btn btn-sm ${status === st ? "btn-ink" : ""}`} onClick={() => setStatus(st)}>

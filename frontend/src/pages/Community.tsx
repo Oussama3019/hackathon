@@ -61,7 +61,7 @@ function AskForm({ onDone, defaultSchool }: { onDone: (q: Question) => void; def
         <label className="label" htmlFor="q-body">Details</label>
         <textarea id="q-body" className="input min-h-28" placeholder="Give some context so people can really help (at least 20 characters)." value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} minLength={20} required />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <input className="input" placeholder="City" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} aria-label="City" />
         <select className="input" value={f.school_id} onChange={(e) => setF({ ...f, school_id: e.target.value })} aria-label="School">
           <option value="">No specific school</option>

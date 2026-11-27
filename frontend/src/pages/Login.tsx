@@ -46,19 +46,19 @@ export default function Login() {
         <span className="font-display text-2xl font-extrabold">{APP_NAME}</span>
       </Link>
 
-      <div className="mt-10 grid flex-1 gap-10 md:grid-cols-[1.3fr_1fr]">
+      <div className="mt-10 grid grid-cols-1 flex-1 gap-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section>
           <div className="hand text-3xl text-tomato">pick a character 🎭</div>
           <h1 className="mt-1 text-4xl font-extrabold">Demo accounts</h1>
           <p className="mt-2 text-ink-soft">A fictional student community in Rennes. One click to step into someone's shoes.</p>
           {demo.error && <ErrorBox message={demo.error} onRetry={demo.reload} />}
-          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {demo.data?.accounts.map((a, i) => (
               <button
                 key={a.email}
                 onClick={() => doLogin(a.email, demo.data!.password)}
                 disabled={busy !== null}
-                className={`card card-hover flex items-start gap-3 p-4 text-left ${i % 2 ? "tilt-r" : "tilt-l"}`}
+                className={`card card-hover flex items-start gap-3 p-4 text-left`}
               >
                 <Avatar profile={a.profile} size="lg" />
                 <span className="min-w-0">

@@ -9,7 +9,7 @@
   --color-paper-2: #fbebd3;
   --color-ink: #1e1b18;
   --color-ink-soft: #5d544c;
-  --color-line: #e8d6ba;
+  --color-line: #efe1c9;
 
   --color-tomato: #ff6b4a;
   --color-sun: #ffc94a;
@@ -28,6 +28,7 @@
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-hand: "Caveat", cursive;
+  --font-mono: "Space Mono", ui-monospace, "Cascadia Mono", monospace;
 
   --shadow-pop-sm: 2px 2px 0 0 #1e1b18;
   --shadow-pop: 4px 4px 0 0 #1e1b18;
@@ -185,7 +186,127 @@ h1, h2, h3, h4, .font-display {
 
   .tilt-l { transform: rotate(-1.2deg); }
   .tilt-r { transform: rotate(1.2deg); }
+
+  /* ---------- Quest board: classified ads meet a cork board ---------- */
+  .mono {
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* a paper flyer pinned on the board */
+  .flyer {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #fffdf8;
+    border: 2px solid var(--color-ink);
+    border-radius: 6px;
+    box-shadow: 3px 4px 0 0 rgba(30, 27, 24, 0.85);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  a.flyer:hover {
+    transform: translateY(-3px);
+    box-shadow: 5px 7px 0 0 var(--color-ink);
+  }
+  .pushpin {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    border-radius: 50%;
+    border: 2px solid var(--color-ink);
+    box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.18);
+    z-index: 2;
+  }
+
+  /* tear-off tabs at the bottom of a flyer (one per free spot) */
+  .tearoffs {
+    display: flex;
+    border-top: 2px dashed var(--color-ink);
+    margin-top: auto;
+  }
+  .tearoffs > span {
+    flex: 1;
+    min-width: 0;
+    padding: 0.45rem 0.2rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-right: 2px dashed var(--color-ink);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .tearoffs > span:last-child { border-right: 0; }
+  .tearoffs > span.torn {
+    color: transparent;
+    background: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(30, 27, 24, 0.08) 5px 7px);
+  }
+
+  /* rubber stamp */
+  .stamp {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border: 3px double currentColor;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transform: rotate(-6deg);
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  /* coupon ticket with notches */
+  .coupon {
+    position: relative;
+    background: #fff;
+    border: 2px dashed var(--color-ink);
+    border-radius: 14px;
+  }
+  .coupon::before,
+  .coupon::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: var(--color-paper);
+    border: 2px dashed var(--color-ink);
+  }
+  .coupon::before { left: -12px; clip-path: inset(0 0 0 50%); }
+  .coupon::after { right: -12px; clip-path: inset(0 50% 0 0); }
+
+  /* newspaper masthead rule */
+  .masthead-rule {
+    border-top: 3px solid var(--color-ink);
+    border-bottom: 1px solid var(--color-ink);
+    height: 6px;
+  }
 }
+
+@keyframes stamp-in {
+  0% { opacity: 0; transform: scale(1.6) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+.animate-stamp { animation: stamp-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+/* decorations (stamps, pins, tilts) must never create a horizontal scrollbar */
+main { overflow-x: clip; }
 
 /* Leaflet tweaks */
 .leaflet-container {

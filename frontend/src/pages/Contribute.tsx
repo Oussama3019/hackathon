@@ -77,7 +77,7 @@ export default function Contribute() {
         Missing a school, a company or a programme? Propose it with a source — a moderator checks it before it joins the shared database.
       </PageHeader>
 
-      <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <form onSubmit={submit} className="card space-y-5 p-6">
           <div className="flex flex-wrap gap-2">
             {(Object.keys(KIND_UI) as Kind[]).map((k) => (
@@ -94,7 +94,7 @@ export default function Contribute() {
           </div>
 
           {kind === "programme" ? (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="sm:col-span-2">
                 <label className="label" htmlFor="c-school">School *</label>
                 <select id="c-school" className="input" required value={f.school_id} onChange={(e) => set("school_id", e.target.value)}>
@@ -115,7 +115,7 @@ export default function Contribute() {
             </div>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="c-city">City *</label>
                   <input id="c-city" className="input" required value={f.city} onChange={(e) => set("city", e.target.value)} />
@@ -134,7 +134,7 @@ export default function Contribute() {
 
           {kind === "school" && (
             <>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="label" htmlFor="c-type">Type</label>
                   <select id="c-type" className="input" value={f.school_type} onChange={(e) => set("school_type", e.target.value)}>
@@ -166,7 +166,7 @@ export default function Contribute() {
 
           <div className="rounded-2xl border-2 border-dashed border-ink p-4">
             <div className="hand text-xl text-tomato">a source proves it exists *</div>
-            <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_180px]">
+            <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
               <input className="input" type="url" required value={f.source_url} onChange={(e) => set("source_url", e.target.value)} placeholder="https://… (official page, registry…)" aria-label="Source URL" />
               <input className="input" value={f.source_label} onChange={(e) => set("source_label", e.target.value)} aria-label="Source label" />
             </div>

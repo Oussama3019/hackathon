@@ -28,7 +28,7 @@ export default function SchoolPage() {
   return (
     <div className="space-y-10">
       <Link to="/explore" className="btn btn-sm">← Explore</Link>
-      <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="card p-6 sm:p-8">
           <div className="flex items-start gap-4">
             <span className="grid h-20 w-20 shrink-0 -rotate-6 place-items-center rounded-3xl border-2 border-ink bg-sun text-5xl shadow-pop">{s.emoji}</span>
@@ -56,7 +56,7 @@ export default function SchoolPage() {
 
       <section>
         <h2 className="mb-4 text-2xl font-extrabold">📘 Programmes</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {s.programmes.map((p) => (
             <div key={p.id} className="card-flat flex items-center justify-between gap-3 p-4">
               <div>
@@ -72,7 +72,7 @@ export default function SchoolPage() {
 
       <section>
         <h2 className="mb-4 text-2xl font-extrabold">🧑‍🎓 Students linked to {s.short_name}</h2>
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {GROUPS.map(([key, label, cls]) => (
             <div key={key} className={`card-flat p-4 ${cls}`}>
               <h3 className="mb-3 font-extrabold">{label} <span className="text-ink-soft">({s.students[key].length})</span></h3>

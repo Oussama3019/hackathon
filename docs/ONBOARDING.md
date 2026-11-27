@@ -133,18 +133,27 @@ All demo accounts use the password **`rennes2026`**. The login page shows clicka
 Other seeded students (log in with `<firstname>@demo.student`): `yasmine`, `lina`, `chloe`, `kwame`, `hugo`,
 `ines`, `theo`. See [Demo data](#10-demo-data).
 
-### The 3-minute demo
+### The 3-minute demo (Quest System)
 
-1. **Profile** — log in as Alex → `/home`: past → present → future timeline, roadmap progress (1 of 10 done, 1 in progress).
-2. **Matching** — "Students who can help you" → **Housing**: Sarah at 95 % with the reasons → **Connect**.
-3. **Explore** — `/explore`: map of Rennes, open ENSAI to see its students and questions.
-   **Community** — open "What associations are available at ENSAI?" (asked by Alex): accept Sarah's answer →
-   the question becomes **Solved**.
-4. **Contributions** — `/contribute`: propose a school (e.g. *ESIR*), click on the map to place it, add an
-   official source. Log out, log in as Camille → `/admin` → **Approve** → the school appears in Explore.
-   The queue also contains "INSA de Rennes", flagged as a **duplicate** of INSA Rennes.
-5. *(Optional extension)* `/resources`: Rennes city guide, visa guide, CAF guide — the same guides linked from
-   the roadmap tasks.
+The Quest System is now the heart of the demo. The step-by-step script is in
+[QUESTS.md §6](QUESTS.md#6-demo-scenario-spec-121): Alex posts a housing quest → Sarah joins → Alex marks it
+done → Sarah confirms (+60 XP) → Alex writes a knowledge card → joins the welcome coffee of the
+"Your first month in Rennes" chain → redeems a coffee coupon. Use the **🎭 switcher** (bottom left of every
+page) to change account in one click instead of going through the login page.
+
+### Other things worth showing (extension / questions)
+
+1. **Profile & matching** — `/home` as Alex, then *Community → People*: Sarah at 95 % for housing, with reasons.
+2. **Forum** — "What associations are available at ENSAI?" (asked by Alex): accept Sarah's answer → **Solved**.
+3. **Contributions** — *Explore → Add a school*: propose *ESIR* with a source, then 🎭 Camille → `/admin` →
+   **Approve** → it appears on the map. "INSA de Rennes" in the queue is flagged as a **duplicate**.
+4. **Guides** — *Explore → Guides*: Rennes city guide, visa, CAF (linked from the roadmap tasks).
+
+### Navigation
+
+Four groups, each with its own tabs under the header (`NAV_GROUPS` in `components/Layout.tsx`):
+**My journey** (Overview, Roadmap) · **Quests** (Board, Chains, Knowledge, Rewards) ·
+**Community** (People, Q&A forum, Inbox) · **Explore** (Schools map, Guides, Add a school).
 
 > Reset the data (`python -m app.seed`) before each rehearsal: the demo changes the database
 > (accepted answers, new schools, connection requests…). After a reset, everyone is logged out.
@@ -498,7 +507,11 @@ Invoke-RestMethod "http://localhost:8000/api/recommendations?need=housing" -Head
 | --- | --- | --- |
 | `/` | `Landing.tsx` | — (public pitch page) |
 | `/login` | `Login.tsx` | `/auth/demo-accounts`, `/auth/login` |
-| `/home` | `Dashboard.tsx` | `/roadmap`, `/needs`, `/recommendations`, `/connections`, `/questions` |
+| `/home` | `Dashboard.tsx` | `/roadmap`, `/needs`, `/recommendations`, `/quests`, `/quests/mine`, `/me/rewards` |
+| `/quests`, `/quests/new`, `/quests/:id` | `quests/QuestBoard.tsx`, `NewQuest.tsx`, `QuestDetail.tsx` | `/quests…` (see [QUESTS.md](QUESTS.md)) |
+| `/chains`, `/chains/:id` | `quests/Chains.tsx` | `/chains…` |
+| `/knowledge`, `/knowledge/:id` | `quests/Knowledge.tsx` | `/knowledge…`, `/reports` |
+| `/rewards` | `quests/Rewards.tsx` | `/me/rewards`, `/rewards`, `/rewards/{id}/redeem` |
 | `/roadmap` | `RoadmapPage.tsx` | `/roadmap`, `/roadmap/regenerate`, `/roadmap/tasks/{id}` |
 | `/people?need=` | `People.tsx` | `/needs`, `/recommendations`, `/profiles` |
 | `/profile/:id` | `ProfilePage.tsx` | `/profiles/{id}` |
@@ -513,8 +526,13 @@ Invoke-RestMethod "http://localhost:8000/api/recommendations?need=housing" -Head
 | `/admin` | `Admin.tsx` | `/admin/submissions…` (moderators only) |
 | `/support` | `Support.tsx` | — (donation page) |
 
-Everything except `/` and `/login` is wrapped in `RequireAuth` + `Layout` (top navigation, mobile bottom bar,
-inbox badge, account menu, footer).
+Everything except `/` and `/login` is wrapped in `RequireAuth` + `Layout` (top navigation in 4 groups with
+sub-tabs, mobile bottom bar, XP/coins pill, inbox badge, account menu, demo switcher, footer). Each page is
+inside an `ErrorBoundary` keyed by the URL: if one page crashes, the navigation keeps working.
+
+**Layout rule:** grids use shrinkable columns (`grid-cols-1`, `minmax(0,1fr)` in custom templates), otherwise
+a long word or label can push a page wider than a phone screen. `main` clips horizontal overflow so stamps,
+pins and animations never create a horizontal scrollbar.
 
 ### Shared components (`src/components/`)
 

@@ -47,9 +47,9 @@ export default function Resources() {
       </div>
       {error && <ErrorBox message={error} onRetry={reload} />}
       {loading && !data && <Loading />}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {data?.map((r, i) => (
-          <Link key={r.slug} to={`/resources/${r.slug}`} className={`card card-hover flex flex-col p-5 ${i % 3 === 1 ? "tilt-r" : i % 3 === 2 ? "tilt-l" : ""}`}>
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {data?.map((r) => (
+          <Link key={r.slug} to={`/resources/${r.slug}`} className="card card-hover flex flex-col p-5">
             <span className="text-4xl">{r.emoji}</span>
             <h2 className="mt-3 text-xl font-extrabold leading-snug">{r.title}</h2>
             <p className="mt-2 flex-1 text-sm text-ink-soft">{r.summary}</p>
@@ -100,7 +100,7 @@ export function ResourcePage() {
       {r.documents.length > 0 && (
         <section className="card-flat bg-lilac-soft p-5">
           <h2 className="mb-3 text-xl font-extrabold">🗂️ Documents usually requested</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {r.documents.map((d) => <li key={d} className="flex gap-2"><span>☐</span>{d}</li>)}
           </ul>
           <p className="mt-3 text-xs text-ink-soft">The exact list depends on your situation: always check the official website.</p>
@@ -124,7 +124,7 @@ export function ResourcePage() {
           <h2 className="mb-3 text-xl font-extrabold">🔗 Official & useful links</h2>
           <div className="flex flex-wrap gap-2">
             {r.links.map((l) => (
-              <a key={l.url} href={l.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm">
+              <a key={l.url} href={l.url} target="_blank" rel="noreferrer noopener" className="btn btn-sm whitespace-normal text-left">
                 {l.label} ↗
               </a>
             ))}

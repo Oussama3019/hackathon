@@ -45,7 +45,7 @@ export default function RoadmapPage() {
         Your journey turned into concrete actions. Each step comes with guides and students who already did it.
       </PageHeader>
 
-      <div className="grid gap-8 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
           <div className="card flex flex-col items-center gap-3 bg-mint-soft p-6 text-center">
             <ProgressRing percent={data.progress.percent} size={150} label={`${data.progress.done}/${data.progress.total} done`} />

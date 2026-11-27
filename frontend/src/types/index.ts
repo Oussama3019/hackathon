@@ -249,3 +249,165 @@ export interface Submission {
   school?: SchoolBrief | null;
   duplicates?: Duplicate[];
 }
+
+/* =========================================================== Quest System */
+export type QuestCategory = "find_exchange" | "social" | "help_learn" | "challenge";
+export type QuestStatus =
+  | "OPEN"
+  | "JOINED"
+  | "IN_PROGRESS"
+  | "AWAITING_CONFIRMATION"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "EXPIRED"
+  | "DISPUTED";
+
+export interface RewardPreview {
+  xp: number;
+  coins: number;
+  label: string;
+  who: string;
+}
+
+export interface QuestCard {
+  id: number;
+  category: QuestCategory;
+  mode: "request" | "offer" | "event" | "challenge";
+  kind: string;
+  title: string;
+  excerpt: string;
+  city: string;
+  area: string;
+  online: boolean;
+  visibility: "public" | "city";
+  status: QuestStatus;
+  start_at: string | null;
+  deadline: string | null;
+  max_participants: number | null;
+  price: number | null;
+  details: Record<string, any>;
+  sponsor: string | null;
+  created_at: string;
+  completed_at: string | null;
+  creator: ProfileCard;
+  participants_count: number;
+  waitlist_count: number;
+  spots_left: number | null;
+  participant_avatars: ProfileCard[];
+  reward: RewardPreview;
+  chain: { id: number; title: string; emoji: string; position: number; total: number } | null;
+  my_role: "creator" | "participant" | "waitlisted" | null;
+}
+
+export interface KnowledgeBrief {
+  id: number;
+  title: string;
+  summary: string;
+  city: string;
+  category: QuestCategory;
+  kind: string;
+  published_at: string | null;
+  last_reviewed_at: string | null;
+  contributors: ProfileCard[];
+  source_quest: { id: number; title: string } | null;
+  tips_count: number;
+}
+
+export interface KnowledgeCard extends KnowledgeBrief {
+  experience: { duration: string; difficulties: string[] };
+  recommendations: { advice: string[]; documents: string[]; tips: { name: string; text: string }[] };
+  official: { label: string; url: string }[];
+}
+
+export interface QuestDetail extends QuestCard {
+  description: string;
+  participants: { profile: ProfileCard; status: string; joined_at: string; message: string }[];
+  completions: { profile: ProfileCard; status: "PENDING" | "CONFIRMED" | "DISPUTED" }[];
+  contributions: { id: number; profile: ProfileCard; role: string; description: string; status: string }[];
+  steps: { key: string; label: string; done: boolean }[];
+  knowledge_card: KnowledgeBrief | null;
+  related_knowledge: KnowledgeBrief[];
+  can: Record<
+    | "join"
+    | "leave"
+    | "complete"
+    | "confirm"
+    | "cancel"
+    | "contribute"
+    | "verify"
+    | "write_knowledge"
+    | "add_tip"
+    | "report",
+    boolean
+  >;
+}
+
+export interface Earned {
+  profile_id: number;
+  xp: number;
+  coins: number;
+  reason: string;
+}
+
+export interface ChainBrief {
+  id: number;
+  title: string;
+  description: string;
+  city: string;
+  emoji: string;
+  status: string;
+  creator: ProfileCard;
+  progress: { done: number; total: number; percent: number };
+  stops: { position: number; title: string; category: QuestCategory; status: QuestStatus }[];
+  contributors_count: number;
+}
+
+export interface ChainDetail extends ChainBrief {
+  items: { position: number; quest: QuestCard }[];
+  contributors: ProfileCard[];
+  next_position: number | null;
+}
+
+export interface Level {
+  level: number;
+  name: string;
+  xp: number;
+  next_at: number | null;
+  progress: number;
+}
+
+export interface Reputation {
+  level: Level;
+  stats: { quests_completed: number; students_helped: number; events: number; contributions: number; knowledge_cards: number };
+  badges: { key: string; label: string; emoji: string }[];
+  track_record: "new" | "established";
+}
+
+export interface Redemption {
+  id: number;
+  code: string;
+  status: string;
+  redeemed_at: string;
+  reward: { id: number; title: string; partner_name: string; emoji: string; conditions: string };
+}
+
+export interface Wallet extends Reputation {
+  coins: number;
+  history: { currency: "XP" | "CC"; amount: number; reason: string; quest_id: number | null; created_at: string }[];
+  redemptions: Redemption[];
+  daily_xp_cap: number;
+}
+
+export interface ShopReward {
+  id: number;
+  partner_name: string;
+  title: string;
+  description: string;
+  emoji: string;
+  coin_cost: number;
+  stock: number;
+  conditions: string;
+  expiry_date: string | null;
+  available: boolean;
+  affordable: boolean;
+}

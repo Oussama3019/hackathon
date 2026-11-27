@@ -1,9 +1,9 @@
 """Execute the trusted SQL fixture files against the current transaction."""
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from sqlite3 import complete_statement
 
-from sqlalchemy import DateTime, bindparam, select, text
+from sqlalchemy import Date, DateTime, bindparam, select, text
 from sqlalchemy.orm import Session
 
 from ..models import Profile
@@ -42,9 +42,28 @@ def load_sql(db: Session, filename: str, values: dict, seeded_at: datetime) -> N
             if key.startswith("hours_ago_"):
                 hours = int(key.removeprefix("hours_ago_"))
                 values[key] = seeded_at - timedelta(hours=hours)
+            elif key.startswith("hours_ahead_"):
+                hours = int(key.removeprefix("hours_ahead_"))
+                values[key] = seeded_at + timedelta(hours=hours)
+            elif key.startswith("at_day_ago_"):
+                # at_day_ago_4_h19 -> 4 days ago at 19:00
+                days, hour = key.removeprefix("at_day_ago_").split("_h")
+                day = seeded_at.date() - timedelta(days=int(days))
+                values[key] = datetime(day.year, day.month, day.day, int(hour))
+            elif key.startswith("at_day_"):
+                # at_day_2_h10 -> in 2 days at 10:00 (round times for demo events)
+                days, hour = key.removeprefix("at_day_").split("_h")
+                day = seeded_at.date() + timedelta(days=int(days))
+                values[key] = datetime(day.year, day.month, day.day, int(hour))
+            elif key.startswith("days_ahead_"):
+                values[key] = (seeded_at + timedelta(days=int(key.removeprefix("days_ahead_")))).date()
+            elif key.startswith("days_ago_"):
+                values[key] = (seeded_at - timedelta(days=int(key.removeprefix("days_ago_")))).date()
             value = values[key]
             if isinstance(value, datetime):
                 statement = statement.bindparams(bindparam(key, type_=DateTime()))
+            elif isinstance(value, date):
+                statement = statement.bindparams(bindparam(key, type_=Date()))
             parameters[key] = value
         result = db.execute(statement, parameters)
         if capture:

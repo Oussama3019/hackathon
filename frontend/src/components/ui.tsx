@@ -82,15 +82,12 @@ export function ProgressRing({ percent, size = 120, label }: { percent: number; 
 export function ScoreSticker({ percent }: { percent: number }) {
   const color = percent >= 80 ? "bg-mint" : percent >= 55 ? "bg-sun" : "bg-paper-2";
   return (
-    <div
-      className={`${color} grid h-16 w-16 shrink-0 rotate-6 place-items-center rounded-full border-2 border-ink text-center shadow-pop-sm`}
+    <span
+      className={`${color} mono shrink-0 rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold`}
       title="Illustrative relevance score — not a probability"
     >
-      <div className="leading-none">
-        <div className="font-display text-xl font-extrabold">{percent}%</div>
-        <div className="text-[9px] font-bold uppercase tracking-wide">match</div>
-      </div>
-    </div>
+      {percent}%
+    </span>
   );
 }
 
@@ -142,14 +139,14 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
-        {kicker && <div className="hand mb-1 text-2xl text-tomato">{kicker}</div>}
-        <h1 className="flex items-center gap-3 text-4xl font-extrabold sm:text-5xl">
-          {emoji && <span className="inline-block -rotate-6">{emoji}</span>}
+        {kicker && <div className="kicker mb-1.5 text-tomato">{kicker}</div>}
+        <h1 className="flex items-center gap-3 text-3xl font-extrabold sm:text-4xl">
+          {emoji && <span>{emoji}</span>}
           <span>{title}</span>
         </h1>
-        {children && <p className="mt-3 text-lg text-ink-soft">{children}</p>}
+        {children && <p className="mt-2 text-base text-ink-soft sm:text-lg">{children}</p>}
       </div>
       {action}
     </header>

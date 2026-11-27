@@ -87,7 +87,7 @@ export default function TaskItem({
       </div>
 
       {open && (
-        <div className="animate-pop-in grid gap-4 border-t-2 border-dashed border-ink/20 bg-paper/60 p-4 md:grid-cols-2">
+        <div className="animate-pop-in grid grid-cols-1 gap-4 border-t-2 border-dashed border-ink/20 bg-paper/60 p-4 md:grid-cols-2">
           <div className="space-y-3">
             <p className="text-sm">{task.description}</p>
             <div className="flex flex-wrap gap-2">

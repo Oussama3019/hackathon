@@ -17,7 +17,7 @@ export function NeedPicker({ value, onChange }: { value: string; onChange: (n: s
             role="tab"
             aria-selected={active}
             onClick={() => onChange(key)}
-            className={`btn btn-sm ${active ? COLOR_BG[n.color] + " -rotate-2" : ""}`}
+            className={`btn btn-sm ${active ? COLOR_BG[n.color] : "bg-white"}`}
           >
             <span>{n.emoji}</span>
             {n.label}
@@ -28,56 +28,43 @@ export function NeedPicker({ value, onChange }: { value: string; onChange: (n: s
   );
 }
 
-export function RecommendationCard({ rec, need, compact = false }: { rec: Recommendation; need: string; compact?: boolean }) {
+export function RecommendationCard({ rec, need }: { rec: Recommendation; need: string }) {
   const [connection, setConnection] = useState(rec.connection);
   const p = rec.profile;
   return (
-    <article className="card card-hover animate-pop-in flex flex-col gap-4 p-5">
-      <div className="flex items-start gap-3">
-        <Avatar profile={p} size="lg" />
+    <article className="card flex h-full flex-col gap-3 p-5">
+      <div className="flex items-center gap-3">
+        <Avatar profile={p} />
         <div className="min-w-0 flex-1">
-          <Link to={`/profile/${p.id}`} className="font-display text-xl font-extrabold hover:underline">
+          <Link to={`/profile/${p.id}`} className="block truncate font-display text-lg font-extrabold hover:underline">
             {p.full_name}
           </Link>
-          <div className="text-sm text-ink-soft">
+          <div className="truncate text-sm text-ink-soft">
             {p.current_school ? `${p.current_school.short_name} · ` : ""}
             {p.city_current}
           </div>
         </div>
         <ScoreSticker percent={rec.percent} />
       </div>
-      <div>
-        <div className="hand text-xl text-tomato">Recommended because…</div>
-        <ul className="mt-1 space-y-1">
-          {rec.reasons.slice(0, compact ? 3 : 5).map((r) => (
-            <li key={r} className="flex gap-2 text-sm">
-              <span className="text-mint">✔</span>
-              <span>{r}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="mt-auto flex flex-wrap gap-2">
+      <ul className="space-y-1 text-sm">
+        {rec.reasons.slice(0, 3).map((r) => (
+          <li key={r} className="flex gap-2">
+            <span className="font-bold text-[#15803d]">✓</span>
+            <span>{r}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <ConnectButton profile={p} connection={connection} need={need} onChange={setConnection} size="sm" />
         <Link to={`/profile/${p.id}`} className="btn btn-sm">
-          View profile
+          Profile
         </Link>
       </div>
     </article>
   );
 }
 
-export function RecommendationList({
-  need,
-  limit,
-  compact,
-  cols = 3,
-}: {
-  need: string;
-  limit?: number;
-  compact?: boolean;
-  cols?: 2 | 3;
-}) {
+export function RecommendationList({ need, limit, cols = 3 }: { need: string; limit?: number; cols?: 2 | 3 }) {
   const { data, error, loading, reload } = useApi<{ need: string; results: Recommendation[] }>(
     `/recommendations?need=${need}`
   );
@@ -87,13 +74,13 @@ export function RecommendationList({
   if (!results.length)
     return (
       <Empty emoji="🔭" title="Nobody yet for this need">
-        Ask the community instead — answers stay for the next students.
+        Post a quest instead — someone will see it.
       </Empty>
     );
   return (
-    <div className={`grid gap-5 ${cols === 2 ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+    <div className={`grid gap-5 sm:grid-cols-2 ${cols === 3 ? "lg:grid-cols-3" : ""}`}>
       {results.map((r) => (
-        <RecommendationCard key={r.profile.id} rec={r} need={need} compact={compact} />
+        <RecommendationCard key={`${need}-${r.profile.id}`} rec={r} need={need} />
       ))}
     </div>
   );

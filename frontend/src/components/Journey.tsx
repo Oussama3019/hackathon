@@ -21,7 +21,7 @@ export default function Journey({ education, compact = false }: { education: Edu
               →
             </span>
           )}
-          <div className={`card-flat h-full p-4 ${i % 2 ? "tilt-r" : "tilt-l"}`}>
+          <div className={`card-flat h-full p-4`}>
             <div className="flex items-center justify-between gap-2">
               <span className={`chip ${STEP[e.status].cls}`}>{STEP[e.status].label}</span>
               <span className="hand text-lg text-ink-soft">{STEP[e.status].note}</span>

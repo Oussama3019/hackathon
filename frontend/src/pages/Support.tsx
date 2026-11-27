@@ -16,9 +16,9 @@ export default function Support() {
       <PageHeader kicker="free for every student" title={`Support ${APP_NAME}`} emoji="💛">
         We want {APP_NAME} to stay free, without ads, funded by voluntary donations from the people who find it useful.
       </PageHeader>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {COSTS.map((c, i) => (
-          <div key={c.title} className={`card p-5 ${i === 1 ? "tilt-r" : "tilt-l"}`}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {COSTS.map((c) => (
+          <div key={c.title} className="card p-5">
             <div className="text-3xl">{c.emoji}</div>
             <h2 className="mt-2 font-extrabold">{c.title}</h2>
             <p className="mt-1 text-sm text-ink-soft">{c.text}</p>

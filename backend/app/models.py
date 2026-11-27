@@ -330,3 +330,215 @@ class SubmissionSource(Base):
     submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"))
     url: Mapped[str] = mapped_column(String(400))
     label: Mapped[str] = mapped_column(String(120), default="")
+
+
+# =========================================================================== QUEST SYSTEM
+# Four quest categories (what students do) + three mechanics (chains, knowledge, rewards).
+# See docs/QUESTS.md.
+class Quest(Base):
+    __tablename__ = "quests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("profiles.id"), index=True)
+    category: Mapped[str] = mapped_column(String(20), index=True)  # find_exchange | social | help_learn | challenge
+    mode: Mapped[str] = mapped_column(String(20))  # request | offer | event | challenge
+    kind: Mapped[str] = mapped_column(String(30))  # housing, furniture, coffee, tutoring, guide…
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text)
+    city: Mapped[str] = mapped_column(String(80), index=True)
+    area: Mapped[str] = mapped_column(String(120), default="")  # approximate location, never an address
+    online: Mapped[bool] = mapped_column(Boolean, default=False)
+    visibility: Mapped[str] = mapped_column(String(10), default="public")  # public | city
+    status: Mapped[str] = mapped_column(String(30), default="OPEN", index=True)
+    start_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    max_participants: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    price: Mapped[float | None] = mapped_column(Float, nullable=True)  # price (offer) or budget (request), EUR
+    details: Mapped[dict] = mapped_column(JSON, default=dict)  # validated category-specific fields
+    sponsor: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    creator: Mapped[Profile] = relationship()
+    participants: Mapped[list["QuestParticipant"]] = relationship(
+        back_populates="quest", cascade="all, delete-orphan", order_by="QuestParticipant.joined_at"
+    )
+    completions: Mapped[list["QuestCompletion"]] = relationship(cascade="all, delete-orphan")
+    contributions: Mapped[list["QuestContribution"]] = relationship(
+        cascade="all, delete-orphan", order_by="QuestContribution.created_at"
+    )
+    chain_items: Mapped[list["QuestChainItem"]] = relationship(back_populates="quest")
+
+
+class QuestParticipant(Base):
+    __tablename__ = "quest_participants"
+    __table_args__ = (UniqueConstraint("quest_id", "profile_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quest_id: Mapped[int] = mapped_column(ForeignKey("quests.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="JOINED")  # JOINED | WAITLISTED | LEFT
+    message: Mapped[str] = mapped_column(Text, default="")
+    joined_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    quest: Mapped[Quest] = relationship(back_populates="participants")
+    profile: Mapped[Profile] = relationship()
+
+
+class QuestCompletion(Base):
+    """A confirmation expected from one participant after the creator marks the quest as done."""
+
+    __tablename__ = "quest_completions"
+    __table_args__ = (UniqueConstraint("quest_id", "participant_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quest_id: Mapped[int] = mapped_column(ForeignKey("quests.id", ondelete="CASCADE"), index=True)
+    participant_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    confirmation_status: Mapped[str] = mapped_column(String(20), default="PENDING")  # PENDING | CONFIRMED | DISPUTED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    participant: Mapped[Profile] = relationship()
+
+
+class QuestContribution(Base):
+    """One participant's piece of work in a collective challenge, verified by the organiser."""
+
+    __tablename__ = "quest_contributions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    quest_id: Mapped[int] = mapped_column(ForeignKey("quests.id", ondelete="CASCADE"), index=True)
+    participant_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(120), default="")  # which expected contribution it covers
+    description: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="SUBMITTED")  # SUBMITTED | VERIFIED | REJECTED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    participant: Mapped[Profile] = relationship()
+
+
+class QuestChain(Base):
+    __tablename__ = "quest_chains"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    creator_id: Mapped[int] = mapped_column(ForeignKey("profiles.id"))
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text, default="")
+    city: Mapped[str] = mapped_column(String(80), default="")
+    emoji: Mapped[str] = mapped_column(String(8), default="🧭")
+    status: Mapped[str] = mapped_column(String(20), default="ACTIVE")  # ACTIVE | COMPLETED | ARCHIVED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    creator: Mapped[Profile] = relationship()
+    items: Mapped[list["QuestChainItem"]] = relationship(
+        back_populates="chain", cascade="all, delete-orphan", order_by="QuestChainItem.position"
+    )
+
+
+class QuestChainItem(Base):
+    __tablename__ = "quest_chain_items"
+    __table_args__ = (UniqueConstraint("chain_id", "quest_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chain_id: Mapped[int] = mapped_column(ForeignKey("quest_chains.id", ondelete="CASCADE"), index=True)
+    quest_id: Mapped[int] = mapped_column(ForeignKey("quests.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)
+    prerequisite_item_id: Mapped[int | None] = mapped_column(ForeignKey("quest_chain_items.id"), nullable=True)
+
+    chain: Mapped[QuestChain] = relationship(back_populates="items")
+    quest: Mapped[Quest] = relationship(back_populates="chain_items")
+
+
+class KnowledgeCard(Base):
+    __tablename__ = "knowledge_cards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_quest_id: Mapped[int | None] = mapped_column(ForeignKey("quests.id"), unique=True, nullable=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("profiles.id"))
+    title: Mapped[str] = mapped_column(String(160))
+    summary: Mapped[str] = mapped_column(Text)
+    # {"duration", "difficulties": [], "advice": [], "documents": [], "websites": [{label, url}],
+    #  "tips": [{profile_id, name, text}]}
+    content: Mapped[dict] = mapped_column(JSON, default=dict)
+    city: Mapped[str] = mapped_column(String(80), index=True)
+    category: Mapped[str] = mapped_column(String(20))
+    kind: Mapped[str] = mapped_column(String(30), default="")
+    school_id: Mapped[int | None] = mapped_column(ForeignKey("schools.id"), nullable=True)
+    publication_status: Mapped[str] = mapped_column(String(20), default="PUBLISHED")  # PUBLISHED | HIDDEN
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    author: Mapped[Profile] = relationship()
+    source_quest: Mapped[Quest | None] = relationship()
+    contributors: Mapped[list["KnowledgeContributor"]] = relationship(cascade="all, delete-orphan")
+
+
+class KnowledgeContributor(Base):
+    __tablename__ = "knowledge_contributors"
+    __table_args__ = (UniqueConstraint("card_id", "profile_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    card_id: Mapped[int] = mapped_column(ForeignKey("knowledge_cards.id", ondelete="CASCADE"))
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+
+    profile: Mapped[Profile] = relationship()
+
+
+class PointTransaction(Base):
+    """Append-only ledger: balances are always SUM(amount); the browser never sends a balance."""
+
+    __tablename__ = "point_transactions"
+    # source_key makes rewards idempotent: one contribution can never pay twice
+    __table_args__ = (UniqueConstraint("profile_id", "currency", "source_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    currency: Mapped[str] = mapped_column(String(4))  # XP | CC
+    amount: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(200))
+    source_key: Mapped[str] = mapped_column(String(80))
+    source_quest_id: Mapped[int | None] = mapped_column(ForeignKey("quests.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
+class Reward(Base):
+    __tablename__ = "rewards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    partner_name: Mapped[str] = mapped_column(String(120))
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text, default="")
+    emoji: Mapped[str] = mapped_column(String(8), default="🎁")
+    coin_cost: Mapped[int] = mapped_column(Integer)
+    stock: Mapped[int] = mapped_column(Integer, default=0)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    conditions: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class RewardRedemption(Base):
+    __tablename__ = "reward_redemptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    reward_id: Mapped[int] = mapped_column(ForeignKey("rewards.id"))
+    redemption_code: Mapped[str] = mapped_column(String(40), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="ISSUED")  # ISSUED | USED | EXPIRED
+    redeemed_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    reward: Mapped[Reward] = relationship()
+
+
+class Report(Base):
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reporter_id: Mapped[int] = mapped_column(ForeignKey("profiles.id"))
+    target_type: Mapped[str] = mapped_column(String(20))  # quest | profile | knowledge
+    target_id: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="OPEN")  # OPEN | CLOSED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    reporter: Mapped[Profile] = relationship()

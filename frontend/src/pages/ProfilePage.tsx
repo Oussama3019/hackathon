@@ -6,7 +6,8 @@ import { Avatar, ErrorBox, Loading } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { STATUS_LABEL } from "../lib/meta";
 import { useApi } from "../lib/useApi";
-import type { ConnectionState, Profile } from "../types";
+import type { ConnectionState, Profile, Reputation } from "../types";
+import { LevelBar } from "./quests/Rewards";
 
 const INTENT = {
   CAN_HELP: { title: "Can help with", emoji: "🙌", cls: "bg-mint-soft" },
@@ -18,6 +19,7 @@ export default function ProfilePage() {
   const { id } = useParams();
   const { user } = useAuth();
   const { data: p, error, loading, reload } = useApi<Profile>(`/profiles/${id}`);
+  const progress = useApi<Reputation>(`/profiles/${id}/progress`);
   const [conn, setConn] = useState<ConnectionState | null | undefined>(undefined);
 
   if (loading && !p) return <Loading />;
@@ -58,12 +60,36 @@ export default function ProfilePage() {
         {p.bio && <p className="hand mt-6 max-w-3xl text-2xl leading-snug text-ink-soft">“{p.bio}”</p>}
       </section>
 
+      {progress.data && p.role === "student" && (
+        <section className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="card-flat p-5">
+            <LevelBar level={progress.data.level} />
+          </div>
+          <div className="card-flat p-5">
+            <h2 className="font-extrabold">🏅 Track record</h2>
+            {progress.data.track_record === "new" ? (
+              <p className="mt-1 text-sm text-ink-soft">Just getting started: not enough confirmed activity yet to judge.</p>
+            ) : (
+              <p className="mono mt-1 text-sm">
+                {progress.data.stats.quests_completed} quests · {progress.data.stats.students_helped} students helped ·{" "}
+                {progress.data.stats.knowledge_cards} cards
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {progress.data.badges.map((b) => (
+                <span key={b.key} className="chip bg-sun-soft px-3 py-1 text-sm">{b.emoji} {b.label}</span>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section>
         <h2 className="mb-4 text-2xl font-extrabold">🎓 Academic journey</h2>
         <Journey education={p.education} />
       </section>
 
-      <section className="grid gap-5 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {(Object.keys(INTENT) as (keyof typeof INTENT)[]).map((intent) => {
           const tags = p.tags.filter((t) => t.intent === intent);
           return (
@@ -82,7 +108,7 @@ export default function ProfilePage() {
       {p.experiences.length > 0 && (
         <section>
           <h2 className="mb-4 text-2xl font-extrabold">💼 Experience</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {p.experiences.map((x) => (
               <div key={x.id} className="card-flat p-4">
                 <div className="flex items-center justify-between gap-2">
