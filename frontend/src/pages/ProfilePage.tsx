@@ -10,7 +10,6 @@ import type { ConnectionState, Profile, Reputation } from "../types";
 import { LevelBar } from "./quests/Rewards";
 
 const INTENT = {
-  CAN_HELP: { title: "Can help with", emoji: "🙌", cls: "bg-mint-soft" },
   SEEKING: { title: "Looking for help with", emoji: "🔎", cls: "bg-tomato-soft" },
   INTERESTED_IN: { title: "Interests", emoji: "✨", cls: "bg-lilac-soft" },
 } as const;
@@ -64,6 +63,7 @@ export default function ProfilePage() {
         <section className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="card-flat p-5">
             <LevelBar level={progress.data.level} />
+            <p className="mt-4 text-sm"><strong>{progress.data.quest_xp} quest XP</strong> earned from completed quests and used in people matching.</p>
           </div>
           <div className="card-flat p-5">
             <h2 className="font-extrabold">🏅 Track record</h2>
@@ -89,7 +89,7 @@ export default function ProfilePage() {
         <Journey education={p.education} />
       </section>
 
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {(Object.keys(INTENT) as (keyof typeof INTENT)[]).map((intent) => {
           const tags = p.tags.filter((t) => t.intent === intent);
           return (

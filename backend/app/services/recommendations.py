@@ -26,6 +26,7 @@ def recommendations(need: str | None, db: Session, me: Profile):
             {
                 "profile": ser.profile_card(r["profile"]),
                 "score": r["score"],
+                "quest_xp": r["quest_xp"],
                 "percent": round(r["score"] * 100),
                 "reasons": r["reasons"],
                 "connection": connection_status(db, me, r["profile_id"]),

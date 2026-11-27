@@ -11,7 +11,6 @@ const EMOJIS = ["🦊", "🐙", "🐢", "🦉", "🐻", "🐝", "🐳", "🦁", 
 const COLORS: Color[] = ["sun", "tomato", "mint", "lilac", "sky", "pink"];
 const INTENTS: { key: Intent; label: string; cls: string }[] = [
   { key: "SEEKING", label: "🔎 I'm looking for help with", cls: "bg-tomato" },
-  { key: "CAN_HELP", label: "🙌 I can help with", cls: "bg-mint" },
   { key: "INTERESTED_IN", label: "✨ I'm interested in", cls: "bg-lilac" },
 ];
 
@@ -241,7 +240,7 @@ export default function EditProfile() {
         </p>
       </Section>
 
-      <Section title="🏷️ Needs, help & interests">
+      <Section title="🏷️ Needs & interests">
         <div className="space-y-5">
           {INTENTS.map((intent) => (
             <div key={intent.key}>

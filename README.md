@@ -127,7 +127,7 @@ Relations : une ville possède plusieurs écoles ; un profil appartient à une �
 
 **Contraintes :** prix non négatif, dates cohérentes, statuts contrôlés, interdiction de s'auto-contacter, pas de doublon de demande en attente pour une même paire. Index sur school_id, city_id, tags, catégorie et statut d'annonce. Suppressions en cascade sur les données dépendantes quand approprié ; conserver ou anonymiser les signalements selon la politique de conservation.
 
-Les intentions des tags sont CAN_HELP, SEEKING et INTERESTED_IN. La même personne peut demander de l'aide sur les stages et proposer de l'aide sur le logement.
+Le plan initial prévoyait les intentions CAN_HELP, SEEKING et INTERESTED_IN. Le prototype utilise désormais les XP de quête pour le matching. La même personne peut demander de l'aide sur les stages et proposer de l'aide sur le logement.
 
 ## 5. Moteur de recommandation
 
@@ -338,13 +338,19 @@ Alex rédige une fiche de connaissance → rejoint le café d'accueil de la cha�
 Extensions possibles :
 
 1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (1/10 faite, 1 en cours).
-2. **Matching** — bloc « Students who can help you » → *Housing* : Sarah (95 %) et ses raisons → *Connect*.
+2. **Matching** — bloc « Students who can help you » → *Housing* : les XP de quête de Sarah et ses raisons de matching → *Connect*.
 3. **Explore** — `/explore` : carte de Rennes, fiche ENSAI avec ses étudiants.
    **Community** — question « What associations are available at ENSAI? » : Alex accepte la réponse de Sarah.
 4. **Contribution** — `/contribute` : proposer *ESIR* (clic sur la carte + source), puis se connecter en
    Camille → `/admin` → *Approve* → l'école apparaît dans Explore. La file contient aussi « INSA de Rennes »,
    détecté comme doublon.
 5. Extension : `/resources` (guide de Rennes, visa, CAF), reliés aux tâches de la roadmap.
+
+## Publier une quête et comprendre les XP
+
+Sur mobile, touche **Post** au centre de la barre de navigation. Sur ordinateur, clique sur **Post a quest** dans l’en-tête. Choisis une catégorie, remplis les détails, puis vérifie l’affiche et sa visibilité avant de publier. Tu retrouveras ta quête sous **Quests → Mine**.
+
+Dans **Community → People**, chaque profil recommandé affiche ses XP de quête et son pourcentage de correspondance avec ton besoin. Les XP proviennent des récompenses de participation aux quêtes terminées. Pour le logement, 60 XP apportent 18 points au score sur 100 si le profil remplit aussi un autre critère, par exemple habiter dans la ville recherchée. À partir de 100 XP, cette contribution atteint son maximum de 30 points. [Détail des règles de matching](docs/ONBOARDING.md#72-contextual-matching--servicesmatchingpy)
 
 ## Architecture du prototype
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
 import { APP_NAME } from "../config";
@@ -13,7 +13,7 @@ import { Avatar } from "./ui";
 export const NAV_GROUPS = [
   {
     key: "home",
-    label: "My journey",
+    label: "Home",
     emoji: "🏡",
     to: "/home",
     match: ["/home", "/roadmap", "/profile"],
@@ -56,9 +56,15 @@ export const NAV_GROUPS = [
     tabs: [
       { to: "/explore", label: "Schools map", short: "Map" },
       { to: "/resources", label: "Guides" },
-      { to: "/contribute", label: "Add a school", short: "Add" },
+      { to: "/contribute", label: "Contribute" },
     ],
   },
+];
+
+const mobileDestinations = [
+  ...NAV_GROUPS.slice(0, 2),
+  { key: "post", label: "Post", to: "/quests/new", emoji: "+" },
+  ...NAV_GROUPS.slice(2),
 ];
 
 function groupFor(path: string) {
@@ -100,10 +106,9 @@ function DemoSwitcher() {
   };
 
   return (
-    <div className="fixed bottom-20 left-3 z-[600] lg:bottom-4">
+    <div className="border-t border-ink/10 pt-1">
       {open ? (
-        <div className="card flex items-center gap-2 px-3 py-2">
-          <span className="kicker text-ink-soft">demo: be</span>
+        <div className="flex flex-wrap items-center gap-2 px-2 py-2">
           {demo.accounts.map((a) => (
             <button
               key={a.email}
@@ -119,8 +124,8 @@ function DemoSwitcher() {
           </button>
         </div>
       ) : (
-        <button className="btn btn-sm bg-white" onClick={() => setOpen(true)} title="Switch demo account">
-          🎭 {user.full_name.split(" ")[0]}
+        <button className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-sun-soft" onClick={() => setOpen(true)} title="Switch demo account">
+          Switch demo account
         </button>
       )}
     </div>
@@ -133,6 +138,7 @@ export default function Layout() {
   const location = useLocation();
   const { inbox, wallet } = useHeaderData();
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const group = groupFor(location.pathname);
 
   useEffect(() => {
@@ -143,18 +149,19 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-[500] border-b-2 border-ink bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-          <Link to="/home" className="flex shrink-0 items-center gap-2">
+          <Link to="/home" aria-label="Home" className="flex shrink-0 items-center gap-2">
             <Logo className="h-9 w-9 transition-transform hover:rotate-12" />
             <span className="hidden font-display text-xl font-extrabold sm:inline">{APP_NAME}</span>
           </Link>
 
-          <nav className="ml-3 hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="ml-3 hidden items-center gap-1 lg:flex" aria-label="Main">
             {NAV_GROUPS.map((g) => {
               const active = group?.key === g.key;
               return (
                 <Link
                   key={g.key}
                   to={g.to}
+                  aria-current={active ? "location" : undefined}
                   className={`whitespace-nowrap rounded-full border-2 px-3.5 py-1.5 text-[0.95rem] font-bold transition ${
                     active ? "border-ink bg-sun shadow-pop-sm" : "border-transparent hover:border-ink/25"
                   }`}
@@ -167,6 +174,7 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <div className="hidden lg:block"><Link to="/quests/new" className="btn btn-sun">＋ Post a quest</Link></div>
             {wallet && user?.role !== "admin" && (
               <Link
                 to="/rewards"
@@ -187,8 +195,15 @@ export default function Layout() {
               )}
             </Link>
             {user && (
-              <div className="relative">
-                <button onClick={() => setMenu((m) => !m)} className="flex items-center rounded-full" aria-label="Account menu">
+              <div className="relative" onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false);
+              }} onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setMenu(false);
+                  menuButton.current?.focus();
+                }
+              }}>
+                <button ref={menuButton} onClick={() => setMenu((m) => !m)} className="flex items-center rounded-full" aria-label="Account menu" aria-expanded={menu}>
                   <Avatar profile={user} size="sm" />
                 </button>
                 {menu && (
@@ -201,6 +216,7 @@ export default function Layout() {
                     <MenuLink to="/profile/edit">✏️ Edit my situation</MenuLink>
                     <MenuLink to="/rewards">🪙 Rewards & progress</MenuLink>
                     {user.role === "admin" && <MenuLink to="/admin">🛡️ Moderation</MenuLink>}
+                    <DemoSwitcher />
                     <MenuLink to="/support">💛 Support us</MenuLink>
                     <button
                       className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-tomato-soft"
@@ -218,9 +234,9 @@ export default function Layout() {
           </div>
         </div>
 
-        {group && (
+        {group && location.pathname !== "/quests/new" && (
           <div className="border-t border-ink/15 bg-paper">
-            <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4" aria-label={`${group.label} sections`}>
+            <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4" aria-label={`${group.label} sections`}>
               {group.tabs.map((t) => {
                 const active =
                   location.pathname === t.to ||
@@ -240,12 +256,12 @@ export default function Layout() {
                   </Link>
                 );
               })}
-            </div>
+            </nav>
           </div>
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-8 md:pb-16">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 lg:pb-16">
         <ErrorBoundary key={location.pathname}>
           <Outlet />
         </ErrorBoundary>
@@ -264,21 +280,20 @@ export default function Layout() {
         </div>
       </footer>
 
-      {/* mobile bottom bar: the same four groups */}
-      <nav className="fixed inset-x-0 bottom-0 z-[500] grid grid-cols-4 border-t-2 border-ink bg-paper md:hidden" aria-label="Main">
-        {NAV_GROUPS.map((g) => (
-          <Link
-            key={g.key}
-            to={g.to}
-            className={`flex flex-col items-center py-2 text-[11px] font-bold ${group?.key === g.key ? "bg-sun" : ""}`}
-          >
-            <span className="text-lg leading-none">{g.emoji}</span>
-            {g.label}
-          </Link>
-        ))}
+      <nav className="fixed inset-x-0 bottom-0 z-[500] grid grid-cols-5 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
+        {mobileDestinations.map((item) => {
+          const composing = location.pathname === "/quests/new";
+          const active = composing ? item.key === "post" : group?.key === item.key;
+          return (
+            <Link key={item.key} to={item.to} aria-current={active ? "location" : undefined}
+              aria-label={item.key === "post" ? "Post a quest" : item.label}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold ${active ? "bg-sun-soft" : ""}`}>
+              <span aria-hidden className={item.key === "post" ? "rounded-full border-2 border-ink bg-sun px-2 text-xl leading-none" : "text-xl leading-none"}>{item.emoji}</span>
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
-
-      <DemoSwitcher />
       <RewardBurst />
     </div>
   );

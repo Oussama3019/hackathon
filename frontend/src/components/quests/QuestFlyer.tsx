@@ -41,13 +41,13 @@ export function StatusStamp({ status, className = "" }: { status: QuestCard["sta
   return <span className={`stamp ${meta.color} ${className}`}>{meta.stamp}</span>;
 }
 
-export default function QuestFlyer({ q, compact = false, hideChain = false }: { q: QuestCard; compact?: boolean; hideChain?: boolean }) {
+export default function QuestFlyer({ q, compact = false, hideChain = false, preview = false }: { q: QuestCard; compact?: boolean; hideChain?: boolean; preview?: boolean }) {
   const cat = CATEGORY_META[q.category];
   const kind = KIND_META[q.kind] ?? KIND_META.other;
   const when = whenLabel(q);
   const price = priceLabel(q);
-  return (
-    <Link to={`/quests/${q.id}`} className="flyer group">
+  const content = (
+    <>
       <span className={`pushpin ${cat.pin}`} aria-hidden />
       <div className="flex flex-1 flex-col gap-2 p-4 pt-5">
         <div className="flex items-start justify-between gap-2">
@@ -90,6 +90,9 @@ export default function QuestFlyer({ q, compact = false, hideChain = false }: { 
         </div>
       </div>
       <TearOffs q={q} />
-    </Link>
+    </>
+  );
+  return preview ? <article className="flyer">{content}</article> : (
+    <Link to={`/quests/${q.id}`} className="flyer group">{content}</Link>
   );
 }

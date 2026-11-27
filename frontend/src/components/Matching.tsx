@@ -44,7 +44,10 @@ export function RecommendationCard({ rec, need }: { rec: Recommendation; need: s
             {p.city_current}
           </div>
         </div>
-        <ScoreSticker percent={rec.percent} />
+        <div className="flex flex-col items-end gap-1">
+          <ScoreSticker percent={rec.percent} />
+          <span className="mono whitespace-nowrap text-xs">{rec.quest_xp} quest XP</span>
+        </div>
       </div>
       <ul className="space-y-1 text-sm">
         {rec.reasons.slice(0, 3).map((r) => (
@@ -74,7 +77,7 @@ export function RecommendationList({ need, limit, cols = 3 }: { need: string; li
   if (!results.length)
     return (
       <Empty emoji="🔭" title="Nobody yet for this need">
-        Post a quest instead — someone will see it.
+        <Link to="/quests/new" className="btn btn-sun">Post a quest</Link>
       </Empty>
     );
   return (

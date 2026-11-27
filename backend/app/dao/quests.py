@@ -132,6 +132,23 @@ def balance(db: Session, profile_id: int, currency: str) -> int:
     return int(db.scalar(statement) or 0)
 
 
+def completed_quest_xp(db: Session, profile_id: int | None = None) -> dict[int, int]:
+    """XP actually paid for participation in completed quests, grouped by recipient."""
+    statement = (
+        select(PointTransaction.profile_id, func.sum(PointTransaction.amount))
+        .join(Quest, Quest.id == PointTransaction.source_quest_id)
+        .where(
+            Quest.status == "COMPLETED",
+            PointTransaction.currency == "XP",
+            PointTransaction.source_key.not_like("knowledge:%"),
+        )
+        .group_by(PointTransaction.profile_id)
+    )
+    if profile_id is not None:
+        statement = statement.where(PointTransaction.profile_id == profile_id)
+    return {recipient: int(xp) for recipient, xp in db.execute(statement)}
+
+
 def earned_since(db: Session, profile_id: int, currency: str, since: datetime) -> int:
     statement = select(func.coalesce(func.sum(PointTransaction.amount), 0)).where(
         PointTransaction.profile_id == profile_id,

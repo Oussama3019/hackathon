@@ -170,6 +170,7 @@ export interface Need {
 }
 
 export interface Recommendation {
+  quest_xp: number;
   profile: ProfileCard;
   score: number;
   percent: number;
@@ -377,6 +378,7 @@ export interface Level {
 }
 
 export interface Reputation {
+  quest_xp: number;
   level: Level;
   stats: { quests_completed: number; students_helped: number; events: number; contributions: number; knowledge_cards: number };
   badges: { key: string; label: string; emoji: string }[];

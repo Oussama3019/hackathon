@@ -20,7 +20,7 @@ Read [ONBOARDING.md](ONBOARDING.md) first for the general architecture.
 | HTTP | `backend/app/routers/quests.py` | All routes below |
 | Demo data | `backend/database/demo/06_quests.sql` | The Rennes quest board, the newcomer chain, a knowledge card, the reward history, the demo shop |
 | Tests | `backend/tests/test_quests.py` | Lifecycle, idempotency, waiting list, disputes, challenges, knowledge, shop |
-| Frontend | `frontend/src/pages/quests/*`, `frontend/src/components/quests/*`, `frontend/src/lib/quests.ts` | Board, quest page, 5-step creation, chains, knowledge, rewards |
+| Frontend | `frontend/src/pages/quests/*`, `frontend/src/components/quests/*`, `frontend/src/lib/quests.ts` | Board, quest page, quest publishing, chains, knowledge, rewards |
 
 ## 2. Lifecycle
 
@@ -103,7 +103,7 @@ Actions that can pay return `earned: [{profile_id, xp, coins, reason}]`; the fro
 | Route | Page |
 | --- | --- |
 | `/quests` | The Quest Board: newspaper masthead, category directory, pinned flyers |
-| `/quests/new?category=&chain=` | 5 steps: category → details (category form) → participation → preview → publish |
+| `/quests/new?category=&chain=` | Category → Details → Review & post |
 | `/quests/:id` | The flyer, the lifecycle tracker, the action panel (join / mark done / confirm / write the card…) |
 | `/chains`, `/chains/:id` | Chains as a trail of stops, "pay it forward" call to action |
 | `/knowledge`, `/knowledge/:id` | Cards split into *personal experience*, *community recommendations*, *official resources* |
@@ -116,7 +116,7 @@ Category colours: Find = sun, Social = pink, Help = sky, Challenges = mint (`lib
 
 ## 6. Demo scenario (spec §12.1)
 
-Reset first: `cd backend` then `.venv\Scripts\python -m app.seed`. Use the **🎭 switcher** (bottom left) to change
+Reset first: `cd backend` then `.venv\Scripts\python -m app.seed`. Use the **Switch demo account** in the account menu to change
 account in one click.
 
 1. **Alex** → *Quests*: the board and its four categories.
@@ -137,3 +137,9 @@ verify Hugo's pending chapter → +50 XP for Hugo).
 
 Payments, rental contracts, real-time chat, a partner portal, fraud detection, XP balancing, dependency graphs
 between chain stops (the `prerequisite_item_id` column exists but is not used yet), school-only visibility.
+
+## Posting and quest XP
+
+Use **Post** in the mobile navigation or **Post a quest** in the desktop header. Choose a category, describe the quest, then review the flyer, set its visibility and publish. The new quest opens immediately. Use **Mine** on the board to find it again.
+
+People matching uses XP earned from completed quests. It reads the points ledger and excludes knowledge-card rewards and Campus Coins. The XP portion reaches full weight at 100 points. The wallet also includes XP earned for knowledge cards.

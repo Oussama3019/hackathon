@@ -58,7 +58,11 @@ def test_housing_matching_ranks_sarah_first_with_reasons(client):
 def test_two_profiles_get_different_recommendations(client):
     alex = client.get("/api/recommendations?need=administration", headers=login(client, "alex")).json()
     mateo = client.get("/api/recommendations", headers=login(client, "mateo")).json()
-    assert alex["results"][0]["profile"]["full_name"] == "Lina Tremblay"  # same home country
+    top = alex["results"][0]
+    assert top["profile"]["full_name"] == "Yasmine Benali"
+    # Her completed paperwork quest earned 40 XP. Her knowledge card earned a separate 30.
+    assert top["quest_xp"] == 40
+    assert "40 XP from completed quests." in top["reasons"]
     assert mateo["need"] == "internship"
     assert mateo["results"][0]["profile"]["full_name"] == "Chloé Rousseau"
 

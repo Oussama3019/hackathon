@@ -138,22 +138,23 @@ Other seeded students (log in with `<firstname>@demo.student`): `yasmine`, `lina
 The Quest System is now the heart of the demo. The step-by-step script is in
 [QUESTS.md §6](QUESTS.md#6-demo-scenario-spec-121): Alex posts a housing quest → Sarah joins → Alex marks it
 done → Sarah confirms (+60 XP) → Alex writes a knowledge card → joins the welcome coffee of the
-"Your first month in Rennes" chain → redeems a coffee coupon. Use the **🎭 switcher** (bottom left of every
-page) to change account in one click instead of going through the login page.
+"Your first month in Rennes" chain → redeems a coffee coupon. Open the account menu and choose **Switch demo account** to try another role.
 
 ### Other things worth showing (extension / questions)
 
-1. **Profile & matching** — `/home` as Alex, then *Community → People*: Sarah at 95 % for housing, with reasons.
+1. **Profile & matching** — `/home` as Alex, then *Community → People*: Sarah’s quest XP and the reasons for the housing match.
 2. **Forum** — "What associations are available at ENSAI?" (asked by Alex): accept Sarah's answer → **Solved**.
-3. **Contributions** — *Explore → Add a school*: propose *ESIR* with a source, then 🎭 Camille → `/admin` →
+3. **Contributions** — *Explore → Contribute*: propose *ESIR* with a source, then 🎭 Camille → `/admin` →
    **Approve** → it appears on the map. "INSA de Rennes" in the queue is flagged as a **duplicate**.
 4. **Guides** — *Explore → Guides*: Rennes city guide, visa, CAF (linked from the roadmap tasks).
 
 ### Navigation
 
 Four groups, each with its own tabs under the header (`NAV_GROUPS` in `components/Layout.tsx`):
-**My journey** (Overview, Roadmap) · **Quests** (Board, Chains, Knowledge, Rewards) ·
-**Community** (People, Q&A forum, Inbox) · **Explore** (Schools map, Guides, Add a school).
+**Home** (Overview, Roadmap) · **Quests** (Board, Chains, Knowledge, Rewards) ·
+**Community** (People, Q&A forum, Inbox) · **Explore** (Schools map, Guides, Contribute).
+
+The mobile bar has a central **Post** button. On desktop the same action appears in the header. See [Posting and quest XP](QUESTS.md#posting-and-quest-xp) for the publishing flow.
 
 > Reset the data (`python -m app.seed`) before each rehearsal: the demo changes the database
 > (accepted answers, new schools, connection requests…). After a reset, everyone is logged out.
@@ -304,7 +305,7 @@ erDiagram
 | `companies` | Companies (for internships) | Seeded companies are fictional. |
 | `education_records` | A profile's link to a school, with `status` = `PAST` / `CURRENT` / `TARGET` | `attendance_verified` is separate from the school being verified (see below). |
 | `experiences` | Internships / jobs (`kind`) at a company | Used by internship matching. |
-| `tags` / `profile_tags` | Topics, and the profile's **intent** on each | `kind` = `need` (housing, administration, orientation, internship, student_life) or `skill`. Intent = `CAN_HELP`, `SEEKING`, `INTERESTED_IN`. |
+| `tags` / `profile_tags` | Topics, and the profile's **intent** on each | `kind` = `need` (housing, administration, orientation, internship, student_life) or `skill`. Students edit `SEEKING` and `INTERESTED_IN`. Older records may also contain `CAN_HELP`. |
 | `task_templates` / `user_tasks` | Roadmap rules and each user's generated tasks | `user_tasks` is unique per (profile, template) → no duplicates. Status: `todo`, `in_progress`, `done`. |
 | `resources` | Guides | `kind` = `city_guide`, `admin_guide`, `housing`. `sections`, `steps`, `documents`, `links` are JSON. `city = NULL` means "national". |
 | `questions` / `answers` / `votes` | The forum | A question is **SOLVED** when `accepted_answer_id` is set. One vote per (answer, user). |
@@ -382,7 +383,7 @@ probability**.
 
 | Signal | Fires when… | Value |
 | --- | --- | --- |
-| `can_help` | `v` has the need tag with intent `CAN_HELP` | 1 |
+| `quest_xp` | The candidate earned XP on completed quests and matches at least one other weighted criterion. Knowledge-card rewards and Campus Coins are excluded. | min(1, quest XP / 100) |
 | `same_city` | `v.city_current` = `u`'s relevant city (destination before arrival, otherwise current) | 1 |
 | `same_school` | a school where `u` is CURRENT/TARGET is one where `v` is CURRENT/PAST | 1 |
 | `target_school` | `v` studies/studied at one of `u`'s TARGET schools | 1 |
@@ -397,7 +398,7 @@ probability**.
 
 | Signal | housing | administration | orientation | internship | student_life |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| can_help | 0.30 | 0.30 | 0.25 | 0.25 | 0.20 |
+| quest_xp | 0.30 | 0.30 | 0.25 | 0.25 | 0.20 |
 | same_city | 0.25 | 0.10 | | | 0.20 |
 | housing_exp | 0.20 | | | | |
 | same_school | 0.10 | 0.05 | | 0.05 | 0.30 |
@@ -410,8 +411,7 @@ probability**.
 
 Each column sums to 1.
 
-**Worked example — Alex × Sarah, need = housing:** can_help 0.30 + same_city 0.25 + housing_exp 0.20 +
-same_school 0.10 + interests 0.05 + community 0.10 × 0.5 = **0.95 → 95 %**.
+For housing, 60 quest XP contributes 0.18 to the score (0.30 × 0.60). A newcomer can qualify through the other signals. On the People page, each card displays the raw quest XP alongside the overall match percentage.
 
 `primary_need(user)` picks the default need shown on the dashboard: housing if looking for housing, else
 internship if looking for one, else the first `SEEKING` need tag, else student life.
@@ -611,8 +611,8 @@ recreates the app tables in the database selected by `DATABASE_URL`. Use a dispo
 | Person | Situation | Role in the story |
 | --- | --- | --- |
 | Alex 🦊 | Montréal → ENSAI, before arrival, visa, housing needed; targets the Data Science & ML master at Université de Rennes | Main character; has an incoming request from Mateo and a conversation with Hugo |
-| Sarah 🐙 | ENSAI 2nd year, Rennes, housing found, `CAN_HELP` housing + student life | Top housing match (95 %), answered the housing question |
-| Lina 🐻 | From Québec, Sciences Po Rennes, settled | Top paperwork match for Alex (same origin country) |
+| Sarah 🐙 | ENSAI 2nd year, Rennes, housing found, 90 XP from completed quests | Housing match, answered the housing question |
+| Lina 🐻 | From Québec, Sciences Po Rennes, settled | Shares Alex’s country of origin |
 | Yasmine 🌵 | From Morocco, Université de Rennes | Paperwork expert, accepted answer on CAF |
 | Hugo 🐧 | In Alex's target master | Top orientation match |
 | Chloé 🦉 | ENSAI 3rd year, two internships | Top internship match for Mateo |
@@ -749,7 +749,7 @@ Fonts are loaded from the internet (system fonts are used offline).
 | Term | Meaning |
 | --- | --- |
 | **Need** | What the student needs help with right now: housing, administration (paperwork), orientation, internship, student life. Drives matching. |
-| **Intent** | How a profile relates to a tag: `CAN_HELP`, `SEEKING`, `INTERESTED_IN`. |
+| **Intent** | How a student describes a topic in their profile. Current choices are `SEEKING` and `INTERESTED_IN`. Older records can contain `CAN_HELP`. |
 | **Education record** | A profile ↔ school link with status `PAST` / `CURRENT` / `TARGET`. |
 | **Task template / user task** | A roadmap rule / the task it created for one user. |
 | **Signal / weight** | A matching criterion between 0 and 1 / how much it counts for a given need. |

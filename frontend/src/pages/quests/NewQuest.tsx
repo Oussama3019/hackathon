@@ -9,7 +9,7 @@ import { CATEGORY_META, CATEGORY_ORDER, KINDS_BY_CATEGORY, KIND_META } from "../
 import { useApi } from "../../lib/useApi";
 import type { ChainBrief, KnowledgeBrief, QuestCard, QuestCategory, QuestDetail } from "../../types";
 
-const STEPS = ["Category", "Details", "Participation", "Preview"];
+const STEPS = ["Category", "Details", "Review & post"];
 // Mirrors services/rewards.py so the preview is honest (the server decides the real payment).
 const REWARD_PREVIEW: Record<string, { xp: number; coins: number; who: string }> = {
   help_learn: { xp: 40, coins: 15, who: "the student who helps" },
@@ -35,7 +35,7 @@ export default function NewQuest() {
   const toast = useToast();
   const [params] = useSearchParams();
   const chains = useApi<ChainBrief[]>("/chains");
-  const initialCategory = (params.get("category") as QuestCategory) || null;
+  const initialCategory = CATEGORY_ORDER.find((c) => c === params.get("category")) ?? null;
   const [step, setStep] = useState(initialCategory ? 1 : 0);
   const [category, setCategory] = useState<QuestCategory | null>(initialCategory);
   const city = user?.arrival_stage === "before_arrival" ? user.city_destination : user?.city_current;
@@ -74,7 +74,10 @@ export default function NewQuest() {
   }, [category, f]);
 
   const rewardKey = category === "find_exchange" && ["housing", "roommate"].includes(f.kind) ? "housing" : category ?? "help_learn";
-  const reward = REWARD_PREVIEW[rewardKey];
+  const reward = { ...REWARD_PREVIEW[rewardKey] };
+  if ((category === "help_learn" || category === "find_exchange") && f.mode === "offer") {
+    reward.who = "the organiser";
+  }
   const preview: QuestCard | null = category && user ? {
     id: 0, category, mode: (category === "social" ? "event" : category === "challenge" ? "challenge" : f.mode) as QuestCard["mode"],
     kind: f.kind || "other", title: f.title || "Your quest title", excerpt: f.description, city: f.city, area: f.area,
@@ -90,7 +93,7 @@ export default function NewQuest() {
 
   const detailsValid =
     !!f.kind && f.title.trim().length >= 6 && f.description.trim().length >= 15 && f.city.trim().length >= 2 &&
-    (category !== "social" || (!!f.start_at && Number(f.max_participants) >= 2)) &&
+    (category !== "social" || (!!f.start_at && Number.isInteger(Number(f.max_participants)) && Number(f.max_participants) >= 2 && Number(f.max_participants) <= 200)) &&
     (category !== "challenge" || (f.objective.trim().length >= 10 && !!f.deadline && f.contributions.trim() && f.criteria.trim().length >= 5));
 
   const publish = async () => {
@@ -119,7 +122,8 @@ export default function NewQuest() {
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
-              disabled={i > step || (i > 0 && !category)}
+              aria-current={i === step ? "step" : undefined}
+              disabled={busy || i > step || (i > 0 && !category)}
               onClick={() => setStep(i)}
               className={`chip px-3 py-1 text-sm ${i === step ? "bg-ink text-paper" : i < step ? "bg-mint" : "bg-white text-ink-soft"}`}
             >
@@ -127,10 +131,9 @@ export default function NewQuest() {
             </button>
           </li>
         ))}
-        <li className="chip bg-white px-3 py-1 text-sm text-ink-soft">5. Publish</li>
       </ol>
 
-      {error && <p className="card-flat mt-4 bg-tomato-soft p-3 font-bold">{error}</p>}
+      {error && <p role="alert" className="card-flat mt-4 bg-tomato-soft p-3 font-bold">{error}</p>}
 
       {step === 0 && (
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -171,12 +174,12 @@ export default function NewQuest() {
                 ))}
               </div>
             </div>
-            <Field label="Title">
+            <Field label="Title" hint="At least 6 characters.">
               <input className="input" value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={140}
                 placeholder={category === "find_exchange" ? "Looking for a room in Rennes from January" : category === "social" ? "Coffee near Sainte-Anne on Friday?" : category === "help_learn" ? "Can someone review my CV?" : "Build the student guide to Rennes"} />
             </Field>
-            <Field label="Description">
-              <textarea className="input" rows={4} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Give enough context for someone to say yes." />
+            <Field label="Description" hint="At least 15 characters.">
+              <textarea className="input" rows={4} value={f.description} maxLength={3000} onChange={(e) => set("description", e.target.value)} placeholder="Give enough context for someone to say yes." />
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="City"><input className="input" value={f.city} onChange={(e) => set("city", e.target.value)} /></Field>
@@ -226,7 +229,7 @@ export default function NewQuest() {
             )}
             <div className="flex justify-between pt-2">
               <button className="btn" onClick={() => setStep(0)}>← Category</button>
-              <button className="btn btn-ink" disabled={!detailsValid} onClick={() => setStep(2)}>Next →</button>
+              <button className="btn btn-ink" disabled={!detailsValid} onClick={() => setStep(2)}>Review quest →</button>
             </div>
           </div>
 
@@ -242,50 +245,33 @@ export default function NewQuest() {
         </div>
       )}
 
-      {step === 2 && category && (
-        <div className="card mt-6 space-y-5 p-6">
-          <div>
-            <span className="label">Who can see it?</span>
-            <div className="flex flex-wrap gap-2">
-              {[["public", "🌍 Everyone"], ["city", `🏙️ Students in ${f.city || "my city"}`]].map(([v, l]) => (
-                <button key={v} onClick={() => set("visibility", v)} className={`btn ${f.visibility === v ? "btn-sun" : ""}`}>{l}</button>
-              ))}
+      {step === 2 && category && preview && (
+        <div className="mt-6 grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="pt-3"><QuestFlyer q={preview} preview /></div>
+          <div className="card space-y-5 p-6">
+            <div>
+              <span className="label">Who can see it?</span>
+              <div className="flex flex-wrap gap-2">
+                {[["public", "🌍 Everyone"], ["city", `🏙️ Students in ${f.city || "my city"}`]].map(([v, l]) => (
+                  <button key={v} onClick={() => set("visibility", v)} aria-pressed={f.visibility === v} className={`btn ${f.visibility === v ? "btn-sun" : ""}`}>{l}</button>
+                ))}
+              </div>
             </div>
-          </div>
-          <Field label="Part of a quest chain? (optional)" hint="Add your quest as a stop of a bigger community journey.">
-            <select className="input" value={f.chain_id} onChange={(e) => set("chain_id", e.target.value)}>
-              <option value="">No chain</option>
-              {chains.data?.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.title}</option>)}
-            </select>
-          </Field>
-          <div className="rounded-xl bg-sun-soft p-4">
-            <div className="mono text-lg font-bold">+{reward.xp} XP · +{reward.coins} 🪙 for {reward.who}</div>
-            <p className="mt-1 text-sm text-ink-soft">
-              Rewards are set by the platform, not by you, and paid only after the quest is confirmed. Publishing or joining earns nothing on its own.
-            </p>
-          </div>
-          <div className="flex justify-between">
-            <button className="btn" onClick={() => setStep(1)}>← Details</button>
-            <button className="btn btn-ink" onClick={() => setStep(3)}>Preview →</button>
-          </div>
-        </div>
-      )}
-
-      {step === 3 && preview && (
-        <div className="mt-6 grid grid-cols-1 items-start gap-8 md:grid-cols-[340px_minmax(0,1fr)]">
-          <div className="pointer-events-none pt-3">
-            <QuestFlyer q={preview} />
-          </div>
-          <div className="space-y-4">
-            <p className="text-lg">This is how your flyer will look on the board.</p>
-            <ul className="space-y-1 text-sm text-ink-soft">
-              <li>✔ No exact address or private documents</li>
-              <li>✔ {f.visibility === "city" ? `Visible to students in ${f.city}` : "Visible to everyone"}</li>
-              {f.chain_id && <li>✔ Added to the chain “{chains.data?.find((c) => String(c.id) === f.chain_id)?.title}”</li>}
-            </ul>
-            <div className="flex gap-2">
-              <button className="btn" onClick={() => setStep(2)}>← Back</button>
-              <button className="btn btn-ink text-lg" onClick={publish} disabled={busy}>{busy ? "Pinning…" : "📌 Publish"}</button>
+            <Field label="Part of a quest chain? (optional)" hint="Add your quest as a stop of a bigger community journey.">
+              <select className="input" value={f.chain_id} onChange={(e) => set("chain_id", e.target.value)}>
+                <option value="">No chain</option>
+                {chains.data?.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.title}</option>)}
+              </select>
+            </Field>
+            <div className="rounded-xl bg-sun-soft p-4">
+              <div className="mono text-lg font-bold">+{reward.xp} XP · +{reward.coins} 🪙 for {reward.who}</div>
+              <p className="mt-1 text-sm text-ink-soft">
+                XP is awarded for confirmed participation. Completed quests count towards people matching.
+              </p>
+            </div>
+            <div className="flex justify-between">
+              <button className="btn" disabled={busy} onClick={() => setStep(1)}>Edit details</button>
+              <button className="btn btn-ink" onClick={publish} disabled={busy}>{busy ? "Posting…" : "Post quest"}</button>
             </div>
           </div>
         </div>

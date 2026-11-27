@@ -62,7 +62,9 @@ def test_each_category_has_its_own_form(client):
 
 def test_full_lifecycle_rewards_only_confirmed_contributions(client):
     alex, sarah = login(client, "alex"), login(client, "sarah")
-    sarah_xp = wallet(client, sarah)["level"]["xp"]
+    before = wallet(client, sarah)
+    sarah_xp = before["level"]["xp"]
+    before_matching_xp = before["quest_xp"]
 
     quest = client.post("/api/quests", headers=alex, json=HOUSING_REQUEST).json()
     assert quest["status"] == "OPEN" and quest["reward"]["xp"] == 60
@@ -79,6 +81,7 @@ def test_full_lifecycle_rewards_only_confirmed_contributions(client):
     assert client.post(f"/api/quests/{quest['id']}/complete", headers=sarah, json={}).status_code == 403
     done = client.post(f"/api/quests/{quest['id']}/complete", headers=alex, json={}).json()
     assert done["quest"]["status"] == "AWAITING_CONFIRMATION"
+    assert wallet(client, sarah)["quest_xp"] == before_matching_xp
 
     confirmed = client.post(f"/api/quests/{quest['id']}/confirm", headers=sarah, json={"confirm": True}).json()
     assert confirmed["quest"]["status"] == "COMPLETED"
@@ -87,6 +90,9 @@ def test_full_lifecycle_rewards_only_confirmed_contributions(client):
     # idempotent: confirming again never pays twice
     assert client.post(f"/api/quests/{quest['id']}/confirm", headers=sarah, json={"confirm": True}).status_code == 409
     assert wallet(client, sarah)["level"]["xp"] == sarah_xp + 60
+    match = client.get("/api/recommendations?need=housing", headers=alex).json()["results"][0]
+    assert match["profile"]["full_name"] == "Sarah Le Goff"
+    assert match["quest_xp"] == before_matching_xp + 60
     assert wallet(client, alex)["level"]["xp"] == 20  # the student who received help is not paid
 
 

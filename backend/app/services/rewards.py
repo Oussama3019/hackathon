@@ -119,6 +119,7 @@ def reputation(db: Session, profile_id: int) -> dict:
     total = sum(stats.values())
     return {
         "level": level_for(xp),
+        "quest_xp": dao.completed_quest_xp(db, profile_id).get(profile_id, 0),
         "stats": stats,
         "badges": badges,
         # avoid a misleading reliability score based on one or two interactions

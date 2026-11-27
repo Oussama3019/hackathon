@@ -90,7 +90,7 @@ export default function Landing() {
             <div className="flex-1 text-sm">
               <b>Sarah</b> lives in Rennes and found a flat last year.
             </div>
-            <span className="chip bg-mint">95%</span>
+            <span className="chip bg-mint">90 quest XP</span>
           </div>
           <div className="hand absolute -bottom-10 left-0 flex items-center gap-1 text-2xl">
             <Arrow className="h-8 w-14 -scale-x-100 rotate-12" /> the right person, at the right time

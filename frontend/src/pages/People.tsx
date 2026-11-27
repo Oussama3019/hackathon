@@ -6,7 +6,7 @@ import { useApi } from "../lib/useApi";
 import type { Need } from "../types";
 
 const SIGNAL_LABEL: Record<string, string> = {
-  can_help: "Offers help with it",
+  quest_xp: "XP from completed quests (full weight at 100 XP)",
   same_city: "Lives in the same city",
   same_school: "Same school",
   target_school: "At the school you're aiming for",

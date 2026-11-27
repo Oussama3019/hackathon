@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
-from ..dao import profiles, questions
+from ..dao import profiles, questions, quests
 from ..models import Profile
 
 NEEDS = {
@@ -23,18 +23,19 @@ NEEDS = {
 
 # Weights per need: what matters depends on what the student is looking for.
 WEIGHTS: dict[str, dict[str, float]] = {
-    "housing": {"can_help": 0.30, "same_city": 0.25, "housing_exp": 0.20,
+    "housing": {"quest_xp": 0.30, "same_city": 0.25, "housing_exp": 0.20,
                 "same_school": 0.10, "interests": 0.05, "community": 0.10},
-    "administration": {"can_help": 0.30, "admin_exp": 0.25, "same_origin": 0.15,
+    "administration": {"quest_xp": 0.30, "admin_exp": 0.25, "same_origin": 0.15,
                        "same_city": 0.10, "same_school": 0.05, "community": 0.15},
-    "orientation": {"can_help": 0.25, "target_school": 0.40, "interests": 0.20, "community": 0.15},
-    "internship": {"can_help": 0.25, "internship_exp": 0.35, "interests": 0.25,
+    "orientation": {"quest_xp": 0.25, "target_school": 0.40, "interests": 0.20, "community": 0.15},
+    "internship": {"quest_xp": 0.25, "internship_exp": 0.35, "interests": 0.25,
                    "same_school": 0.05, "community": 0.10},
-    "student_life": {"can_help": 0.20, "same_school": 0.30, "same_city": 0.20,
+    "student_life": {"quest_xp": 0.20, "same_school": 0.30, "same_city": 0.20,
                      "interests": 0.20, "community": 0.10},
 }
 
 MIN_SCORE = 0.25
+QUEST_XP_FULL_WEIGHT = 100
 
 
 @dataclass
@@ -58,12 +59,9 @@ def relevant_city(p: Profile) -> str:
     return p.city_current
 
 
-def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int]) -> dict[str, Signal]:
+def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int) -> dict[str, Signal]:
     s: dict[str, Signal] = {}
     label = NEEDS[need]["label"].lower()
-
-    if need in _tags(v, "CAN_HELP"):
-        s["can_help"] = Signal(1.0, f"Offers help with {label}.")
 
     city_u = relevant_city(u)
     if city_u and v.city_current and v.city_current.lower() == city_u.lower():
@@ -81,8 +79,8 @@ def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int])
         names = ", ".join(targets[i] for i in hit)
         s["target_school"] = Signal(1.0, f"Studies or studied at {names}, a school you are aiming for.")
 
-    interests_u = _tags(u, "INTERESTED_IN") | _tags(u, "CAN_HELP")
-    interests_v = _tags(v, "INTERESTED_IN") | _tags(v, "CAN_HELP")
+    interests_u = _tags(u, "INTERESTED_IN")
+    interests_v = _tags(v, "INTERESTED_IN")
     interests_u -= set(NEEDS)
     interests_v -= set(NEEDS)
     common = interests_u & interests_v
@@ -112,12 +110,15 @@ def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int])
         plural = "s" if answers > 1 else ""
         s["community"] = Signal(min(1.0, answers / 2), f"{answers} accepted answer{plural} on {label} questions.")
 
+    if quest_xp > 0 and any(key in WEIGHTS[need] for key in s):
+        s["quest_xp"] = Signal(min(1.0, quest_xp / QUEST_XP_FULL_WEIGHT), f"{quest_xp} XP from completed quests.")
+
     return s
 
 
-def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int]) -> tuple[float, list[str]]:
+def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int) -> tuple[float, list[str]]:
     weights = WEIGHTS[need]
-    signals = _signals(u, v, need, accepted_counts)
+    signals = _signals(u, v, need, accepted_counts, quest_xp)
     total = 0.0
     contributions = []
     for key, w in weights.items():
@@ -133,14 +134,16 @@ def recommend(db: Session, user: Profile, need: str, limit: int = 6) -> list[dic
     if need not in WEIGHTS:
         raise ValueError(f"Unknown need: {need}")
     accepted = questions.accepted_answer_counts(db, NEEDS[need]["question_category"])
+    xp_by_profile = quests.completed_quest_xp(db)
     results = []
     for v in profiles.matching_candidates(db):
         if v.id == user.id:
             continue
-        total, reasons = score(user, v, need, accepted)
+        quest_xp = xp_by_profile.get(v.id, 0)
+        total, reasons = score(user, v, need, accepted, quest_xp)
         if total < MIN_SCORE:
             continue
-        results.append({"profile_id": v.id, "score": total, "reasons": reasons, "profile": v})
+        results.append({"profile_id": v.id, "quest_xp": quest_xp, "score": total, "reasons": reasons, "profile": v})
     results.sort(key=lambda r: -r["score"])
     return results[:limit]
 
