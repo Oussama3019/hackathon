@@ -49,13 +49,14 @@ export function Chip({ children, color, className = "" }: { children: ReactNode;
 
 /* ---------------------------------------------------------------- Progress ring */
 export function ProgressRing({ percent, size = 120, label }: { percent: number; size?: number; label?: string }) {
-  const stroke = 12;
-  const r = (size - stroke) / 2;
+  const stroke = size < 120 ? 8 : 12; // thinner band on small rings leaves room for "100%"
+  const outline = stroke + 4; // the ink border is wider than the coloured band
+  const r = (size - outline) / 2 - 1; // keep the whole border inside the SVG box
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="#fff" stroke="var(--color-ink)" strokeWidth={stroke + 4} />
+    <div className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90 overflow-visible">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="#fff" stroke="var(--color-ink)" strokeWidth={outline} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-paper-2)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
@@ -71,7 +72,8 @@ export function ProgressRing({ percent, size = 120, label }: { percent: number; 
         />
       </svg>
       <div className="absolute text-center leading-none">
-        <div className="font-display text-3xl font-extrabold">{percent}%</div>
+        {/* scale with the ring so "100%" always fits inside the inner circle */}
+        <div className="font-display font-extrabold" style={{ fontSize: Math.round(size * 0.18) }}>{percent}%</div>
         {label && <div className="mt-1 text-[11px] font-bold text-ink-soft">{label}</div>}
       </div>
     </div>
