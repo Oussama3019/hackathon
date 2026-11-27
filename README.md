@@ -330,15 +330,17 @@ Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
 
 ## Parcours de démonstration (3 min)
 
-**Démo principale : le Quest System** (scénario détaillé dans [docs/QUESTS.md](docs/QUESTS.md#6-demo-scenario-spec-121)) :
-Alex publie une quête logement → Sarah la rejoint → Alex la marque terminée → Sarah confirme (+60 XP) →
+**Démo principale : le parcours** (scénario détaillé dans [docs/QUESTS.md](docs/QUESTS.md#6-demo-scenario-spec-121)).
+La roadmap est la page d'accueil ; chaque étape contient les quêtes, les étudiants, les guides et un bouton
+« Ask the community ». Depuis l'étape *Find accommodation*, Alex publie une quête logement → Sarah la rejoint → Alex la marque terminée → Sarah confirme (+60 XP) →
 Alex rédige une fiche de connaissance → rejoint le café d'accueil de la chaîne « Your first month in Rennes » →
-échange ses Campus Coins contre un café. Le bouton 🎭 en bas à gauche change de compte en un clic.
+échange ses Campus Coins contre un café. Quand la quête est terminée, l'étape est cochée sur son parcours.
+**Switch demo account** (menu du compte, en haut à droite) change de compte en un clic.
 
 Extensions possibles :
 
-1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (1/10 faite, 1 en cours).
-2. **Matching** — bloc « Students who can help you » → *Housing* : les XP de quête de Sarah et ses raisons de matching → *Connect*.
+1. **Profil** — `/profile/1` : parcours passé → présent → futur d'Alex ; `/home` : roadmap (1/10 faite, 1 en cours).
+2. **Matching** — *People* → *Housing* : les XP de quête de Sarah et ses raisons de matching → *Connect*.
 3. **Explore** — `/explore` : carte de Rennes, fiche ENSAI avec ses étudiants.
    **Community** — question « What associations are available at ENSAI? » : Alex accepte la réponse de Sarah.
 4. **Contribution** — `/contribute` : proposer *ESIR* (clic sur la carte + source), puis se connecter en

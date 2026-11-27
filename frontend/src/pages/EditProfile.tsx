@@ -71,7 +71,7 @@ export default function EditProfile() {
     setSaving(true);
     const ok = await call(() => api<Profile>("/profiles/me", { method: "PATCH", body: form }), "Profile saved — roadmap updated");
     setSaving(false);
-    if (ok) navigate("/roadmap");
+    if (ok) navigate("/home");
   };
 
   const hasTag = (slug: string, intent: Intent) => user.tags.some((t) => t.slug === slug && t.intent === intent);

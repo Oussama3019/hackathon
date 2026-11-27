@@ -73,7 +73,12 @@ export default function QuestFlyer({ q, compact = false, hideChain = false, prev
           {price && <span className="font-bold text-ink">{price}</span>}
         </div>
         {!compact && <p className="line-clamp-2 text-sm text-ink-soft">{q.excerpt}</p>}
-        {q.chain && !hideChain && (
+        {/* one link to the bigger picture: my roadmap step first, else the community chain */}
+        {q.for_step ? (
+          <span className="kicker w-fit max-w-full truncate rounded bg-mint-soft px-1.5 py-0.5 text-ink" title="Helps with a step of your journey">
+            🗺️ {q.for_step.title}
+          </span>
+        ) : q.chain && !hideChain && (
           <span className="kicker text-tomato">
             {q.chain.emoji} stop {q.chain.position}/{q.chain.total} · {q.chain.title}
           </span>

@@ -18,3 +18,12 @@ def add_task(db: Session, task: UserTask) -> None:
 
 def delete_task(db: Session, task: UserTask) -> None:
     db.delete(task)
+
+
+def task_by_key(db: Session, profile_id: int, key: str) -> UserTask | None:
+    statement = (
+        select(UserTask)
+        .join(TaskTemplate, TaskTemplate.id == UserTask.template_id)
+        .where(UserTask.profile_id == profile_id, TaskTemplate.key == key)
+    )
+    return db.scalar(statement)

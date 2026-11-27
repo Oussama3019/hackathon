@@ -135,14 +135,15 @@ Other seeded students (log in with `<firstname>@demo.student`): `yasmine`, `lina
 
 ### The 3-minute demo (Quest System)
 
-The Quest System is now the heart of the demo. The step-by-step script is in
-[QUESTS.md §6](QUESTS.md#6-demo-scenario-spec-121): Alex posts a housing quest → Sarah joins → Alex marks it
-done → Sarah confirms (+60 XP) → Alex writes a knowledge card → joins the welcome coffee of the
+The journey is the heart of the demo: the roadmap is the home page, and quests are how each step gets done.
+The step-by-step script is in [QUESTS.md §6](QUESTS.md#6-demo-scenario-spec-121): from the step *Find
+accommodation*, Alex asks the community (a housing quest) → Sarah joins → Alex marks it done → Sarah confirms
+(+60 XP) and the step is ticked on Alex's journey → Alex writes a knowledge card → joins the welcome coffee of the
 "Your first month in Rennes" chain → redeems a coffee coupon. Open the account menu and choose **Switch demo account** to try another role.
 
 ### Other things worth showing (extension / questions)
 
-1. **Profile & matching** — `/home` as Alex, then *Community → People*: Sarah’s quest XP and the reasons for the housing match.
+1. **Profile & matching** — `/home` as Alex, then *People*: Sarah’s quest XP and the reasons for the housing match.
 2. **Forum** — "What associations are available at ENSAI?" (asked by Alex): accept Sarah's answer → **Solved**.
 3. **Contributions** — *Explore → Contribute*: propose *ESIR* with a source, then 🎭 Camille → `/admin` →
    **Approve** → it appears on the map. "INSA de Rennes" in the queue is flagged as a **duplicate**.
@@ -150,9 +151,10 @@ done → Sarah confirms (+60 XP) → Alex writes a knowledge card → joins the 
 
 ### Navigation
 
-Four groups, each with its own tabs under the header (`NAV_GROUPS` in `components/Layout.tsx`):
-**Home** (Overview, Roadmap) · **Quests** (Board, Chains, Knowledge, Rewards) ·
-**Community** (People, Q&A forum, Inbox) · **Explore** (Schools map, Guides, Contribute).
+Four places (`NAV_GROUPS` in `components/Layout.tsx`); groups with several pages get tabs under the header:
+**My journey** (home = the roadmap, no tabs) · **Quests** (Board, Chains, Knowledge) ·
+**People** (Who can help, Q&A forum) · **Explore** (Schools map, Guides, Contribute).
+Rewards open from the ⭐/🪙 pill and the inbox from 📬 in the header. `/roadmap` redirects to `/home`.
 
 The mobile bar has a central **Post** button. On desktop the same action appears in the header. See [Posting and quest XP](QUESTS.md#posting-and-quest-xp) for the publishing flow.
 
@@ -249,7 +251,7 @@ roadmap. Run `python -m pytest` from the backend directory. [API tests](../backe
 
 **How a request flows when Alex ticks a task**
 
-1. `TaskItem.tsx` calls `api("/roadmap/tasks/12", { method: "PATCH", body: { status: "done" } })`.
+1. `JourneyStep.tsx` calls `api("/roadmap/tasks/12", { method: "PATCH", body: { status: "done" } })`.
 2. `api/client.ts` adds `Authorization: Bearer <token>` (token kept in `localStorage`).
 3. FastAPI validates the body with `TaskUpdate` (`schemas.py`) — anything else is rejected with **422**.
 4. `get_current_user` (`security.py`) finds the session row for the token → the user. **The user id never comes
@@ -507,12 +509,11 @@ Invoke-RestMethod "http://localhost:8000/api/recommendations?need=housing" -Head
 | --- | --- | --- |
 | `/` | `Landing.tsx` | — (public pitch page) |
 | `/login` | `Login.tsx` | `/auth/demo-accounts`, `/auth/login` |
-| `/home` | `Dashboard.tsx` | `/roadmap`, `/needs`, `/recommendations`, `/quests`, `/quests/mine`, `/me/rewards` |
+| `/home` | `Journey.tsx` (profile banner, my road past → now → next, the steps, my quests, level, about me) | `/auth/me` (via `useAuth`), `/roadmap`, `/roadmap/regenerate`, `/roadmap/tasks/{id}`, `/quests/mine`, `/me/rewards` |
 | `/quests`, `/quests/new`, `/quests/:id` | `quests/QuestBoard.tsx`, `NewQuest.tsx`, `QuestDetail.tsx` | `/quests…` (see [QUESTS.md](QUESTS.md)) |
 | `/chains`, `/chains/:id` | `quests/Chains.tsx` | `/chains…` |
 | `/knowledge`, `/knowledge/:id` | `quests/Knowledge.tsx` | `/knowledge…`, `/reports` |
 | `/rewards` | `quests/Rewards.tsx` | `/me/rewards`, `/rewards`, `/rewards/{id}/redeem` |
-| `/roadmap` | `RoadmapPage.tsx` | `/roadmap`, `/roadmap/regenerate`, `/roadmap/tasks/{id}` |
 | `/people?need=` | `People.tsx` | `/needs`, `/recommendations`, `/profiles` |
 | `/profile/:id` | `ProfilePage.tsx` | `/profiles/{id}` |
 | `/profile/edit` | `EditProfile.tsx` | `/profiles/me…`, `/schools`, `/companies`, `/tags` |
@@ -526,8 +527,8 @@ Invoke-RestMethod "http://localhost:8000/api/recommendations?need=housing" -Head
 | `/admin` | `Admin.tsx` | `/admin/submissions…` (moderators only) |
 | `/support` | `Support.tsx` | — (donation page) |
 
-Everything except `/` and `/login` is wrapped in `RequireAuth` + `Layout` (top navigation in 4 groups with
-sub-tabs, mobile bottom bar, XP/coins pill, inbox badge, account menu, demo switcher, footer). Each page is
+Everything except `/` and `/login` is wrapped in `RequireAuth` + `Layout` (top navigation in 4 groups,
+sub-tabs when a group has several pages, mobile bottom bar, XP/coins pill, inbox badge, account menu, demo switcher, footer). Each page is
 inside an `ErrorBoundary` keyed by the URL: if one page crashes, the navigation keeps working.
 
 **Layout rule:** grids use shrinkable columns (`grid-cols-1`, `minmax(0,1fr)` in custom templates), otherwise
@@ -540,7 +541,7 @@ pins and animations never create a horizontal scrollbar.
 | --- | --- |
 | `ui.tsx` | `Avatar`, `PersonLine`, `Chip`, `ProgressRing`, `ScoreSticker`, `Loading`, `ErrorBox`, `Empty`, `PageHeader`, `Modal`, `ToastProvider` + `useToast()` |
 | `Layout.tsx` | App shell (header, nav, footer, mobile nav) |
-| `TaskItem.tsx` | One roadmap task: checkbox, status, expandable guides + helpers |
+| `JourneyStep.tsx` | One roadmap step: checkbox, then everything that gets it done — quests (`quests/QuestRow.tsx`), helpers, a tip card, guides, "Ask the community" |
 | `Matching.tsx` | `NeedPicker`, `RecommendationCard`, `RecommendationList` |
 | `ConnectButton.tsx` | "Connect" button + message modal; shows "Request sent" / "Message" depending on status |
 | `Journey.tsx` | Past → Present → Future timeline |

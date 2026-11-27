@@ -187,3 +187,30 @@ def test_public_progress_shows_badges_but_not_coins(client):
     progress = client.get(f"/api/profiles/{sarah_id}/progress").json()
     assert "coins" not in progress
     assert {"housing_contributor", "community_builder"} <= {b["key"] for b in progress["badges"]}
+
+
+def test_roadmap_steps_and_quests_are_one_journey(client):
+    """A quest posted from a roadmap step starts the step, shows inside it, and ticks it when completed."""
+    mateo, sarah = login(client, "mateo"), login(client, "sarah")
+
+    def step(key):
+        return next(t for t in client.get("/api/roadmap", headers=mateo).json()["tasks"] if t["key"] == key)
+
+    cv = step("internship_cv")
+    assert cv["status"] == "todo" and cv["ask"]["category"] == "help_learn" and cv["ask"]["step"] == "internship_cv"
+    assert all(q["category"] == "help_learn" and q["kind"] == "cv" for q in cv["quests"])
+
+    # a step that is not on your roadmap cannot be attached
+    body = {"category": "help_learn", "mode": "request", "kind": "cv", "title": "Can someone review my CV please?",
+            "description": "Two pages, I am applying for data internships in Rennes.", "city": "Rennes"}
+    assert client.post("/api/quests", headers=mateo, json={**body, "step": "find_accommodation"}).status_code == 404
+
+    quest = client.post("/api/quests", headers=mateo, json={**body, "step": "internship_cv"}).json()
+    assert quest["roadmap_step"] == {"key": "internship_cv", "title": cv["title"], "status": "in_progress"}
+    cv = step("internship_cv")
+    assert cv["status"] == "in_progress" and cv["quests"][0]["id"] == quest["id"]  # my own quest first
+
+    client.post(f"/api/quests/{quest['id']}/join", headers=sarah, json={})
+    client.post(f"/api/quests/{quest['id']}/complete", headers=mateo, json={})
+    client.post(f"/api/quests/{quest['id']}/confirm", headers=sarah, json={"confirm": True})
+    assert step("internship_cv")["status"] == "done"

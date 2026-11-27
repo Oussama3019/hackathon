@@ -143,6 +143,7 @@ class _QuestBase(BaseModel):
     area: str = Field(default="", max_length=120)  # neighbourhood only, never an address
     visibility: Literal["public", "city"] = "public"
     chain_id: int | None = None
+    step: str | None = Field(default=None, max_length=60)  # roadmap step this quest was posted from
 
     @field_validator("title", "description", "city")
     @classmethod

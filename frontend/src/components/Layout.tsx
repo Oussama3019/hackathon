@@ -9,47 +9,49 @@ import { Logo, RennesSkyline } from "./Illustrations";
 import RewardBurst from "./quests/RewardBurst";
 import { Avatar } from "./ui";
 
-/** Four groups instead of eight menu items; each group has its own sub-tabs. */
+/**
+ * Four places. The journey (roadmap) is home; quests, people and schools all feed into its steps.
+ * Rewards live behind the coins pill and the inbox behind 📬, so they need no tab of their own.
+ */
 export const NAV_GROUPS = [
   {
     key: "home",
-    label: "Home",
-    emoji: "🏡",
+    label: "My journey",
+    short: "Journey",
+    emoji: "🗺️",
     to: "/home",
-    match: ["/home", "/roadmap", "/profile"],
-    tabs: [
-      { to: "/home", label: "Overview" },
-      { to: "/roadmap", label: "Roadmap" },
-    ],
+    match: ["/home", "/roadmap", "/profile", "/rewards"],
+    tabs: [],
   },
   {
     key: "quests",
     label: "Quests",
+    short: "Quests",
     emoji: "📌",
     to: "/quests",
-    match: ["/quests", "/chains", "/knowledge", "/rewards"],
+    match: ["/quests", "/chains", "/knowledge"],
     tabs: [
       { to: "/quests", label: "Quest board", short: "Board" },
       { to: "/chains", label: "Quest chains", short: "Chains" },
       { to: "/knowledge", label: "Knowledge" },
-      { to: "/rewards", label: "Rewards" },
     ],
   },
   {
     key: "community",
-    label: "Community",
+    label: "People",
+    short: "People",
     emoji: "🤝",
     to: "/people",
     match: ["/people", "/community", "/inbox"],
     tabs: [
-      { to: "/people", label: "People" },
+      { to: "/people", label: "Who can help" },
       { to: "/community", label: "Q&A forum", short: "Q&A" },
-      { to: "/inbox", label: "Inbox" },
     ],
   },
   {
     key: "explore",
     label: "Explore",
+    short: "Explore",
     emoji: "🧭",
     to: "/explore",
     match: ["/explore", "/schools", "/resources", "/contribute"],
@@ -234,7 +236,7 @@ export default function Layout() {
           </div>
         </div>
 
-        {group && location.pathname !== "/quests/new" && (
+        {group && group.tabs.length > 1 && location.pathname !== "/quests/new" && (
           <div className="border-t border-ink/15 bg-paper">
             <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4" aria-label={`${group.label} sections`}>
               {group.tabs.map((t) => {
@@ -289,7 +291,7 @@ export default function Layout() {
               aria-label={item.key === "post" ? "Post a quest" : item.label}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold ${active ? "bg-sun-soft" : ""}`}>
               <span aria-hidden className={item.key === "post" ? "rounded-full border-2 border-ink bg-sun px-2 text-xl leading-none" : "text-xl leading-none"}>{item.emoji}</span>
-              {item.label}
+              {"short" in item ? item.short : item.label}
             </Link>
           );
         })}

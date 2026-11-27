@@ -173,7 +173,9 @@ export default function QuestDetail() {
 
   return (
     <div className="space-y-8">
-      <Link to="/quests" className="btn btn-sm">← Quest board</Link>
+      {q.roadmap_step
+        ? <Link to="/home" className="btn btn-sm">← My journey</Link>
+        : <Link to="/quests" className="btn btn-sm">← Quest board</Link>}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         {/* the flyer */}
@@ -198,6 +200,12 @@ export default function QuestDetail() {
             </div>
             <p className="mt-5 whitespace-pre-line text-lg leading-relaxed">{q.description}</p>
             <dl className="mono mt-6 text-sm">{details.map(([k, v]) => <Row key={k} label={k}>{v}</Row>)}</dl>
+            {q.roadmap_step && (
+              <Link to="/home" className="mt-5 flex items-center gap-2 rounded-xl border-2 border-dashed border-mint bg-mint-soft/50 p-3 text-sm font-bold hover:bg-mint-soft">
+                🗺️ {q.my_role === "creator" && q.details.step ? "Posted from your step" : "Helps with your step"} “{q.roadmap_step.title}”
+                {q.roadmap_step.status === "done" ? " · done ✓" : q.my_role === "creator" && q.details.step ? " · ticked when this quest is completed" : ""} →
+              </Link>
+            )}
             {q.chain && (
               <Link to={`/chains/${q.chain.id}`} className="mt-5 flex items-center gap-2 rounded-xl border-2 border-dashed border-tomato p-3 text-sm font-bold hover:bg-tomato-soft">
                 {q.chain.emoji} Stop {q.chain.position} of {q.chain.total} in “{q.chain.title}” →

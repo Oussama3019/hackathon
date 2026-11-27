@@ -6,17 +6,16 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import Admin from "./pages/Admin";
 import Community from "./pages/Community";
 import Contribute from "./pages/Contribute";
-import Dashboard from "./pages/Dashboard";
 import EditProfile from "./pages/EditProfile";
 import Explore from "./pages/Explore";
 import Inbox from "./pages/Inbox";
+import Journey from "./pages/Journey";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import People from "./pages/People";
 import ProfilePage from "./pages/ProfilePage";
 import QuestionPage from "./pages/QuestionPage";
 import Resources, { ResourcePage } from "./pages/Resources";
-import RoadmapPage from "./pages/RoadmapPage";
 import SchoolPage from "./pages/SchoolPage";
 import Support from "./pages/Support";
 import Chains, { ChainPage } from "./pages/quests/Chains";
@@ -72,8 +71,9 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route path="/home" element={<Dashboard />} />
-              <Route path="/roadmap" element={<RoadmapPage />} />
+              <Route path="/home" element={<Journey />} />
+              {/* the roadmap is the home page now */}
+              <Route path="/roadmap" element={<Navigate to="/home" replace />} />
               <Route path="/quests" element={<QuestBoard />} />
               <Route path="/quests/new" element={<NewQuest />} />
               <Route path="/quests/:id" element={<QuestRoute />} />

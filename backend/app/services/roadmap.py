@@ -5,7 +5,7 @@ from .. import serializers as ser
 from ..dao import checklist as tasks, resources as guides
 from ..models import Profile, UserTask, now
 from ..schemas import TaskUpdate
-from . import matching
+from . import journey, matching
 from .checklist import generate_tasks, progress
 from .errors import ServiceError
 
@@ -31,12 +31,19 @@ def _task_dict(db: Session, t: UserTask, me: Profile, with_helpers: bool) -> dic
         "need": tpl.need,
         "resources": [ser.resource_brief(r) for r in resources],
         "helpers": [],
+        "quests": [],
+        "knowledge": [],
+        "ask": None,
+        "link": None,
     }
-    if with_helpers and tpl.need:
-        data["helpers"] = [
-            {"profile": ser.profile_card(r["profile"]), "score": r["score"], "reasons": r["reasons"][:2]}
-            for r in matching.recommend(db, me, tpl.need, limit=2)
-        ]
+    if with_helpers:
+        # everything that gets this step done, in one place: quests, people, tips, guides
+        data.update(journey.step_extras(db, me, tpl.key, matching.relevant_city(me)))
+        if tpl.need:
+            data["helpers"] = [
+                {"profile": ser.profile_card(r["profile"]), "score": r["score"], "reasons": r["reasons"][:2]}
+                for r in matching.recommend(db, me, tpl.need, limit=2)
+            ]
     return data
 
 

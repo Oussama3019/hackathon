@@ -103,7 +103,7 @@ Actions that can pay return `earned: [{profile_id, xp, coins, reason}]`; the fro
 | Route | Page |
 | --- | --- |
 | `/quests` | The Quest Board: newspaper masthead, category directory, pinned flyers |
-| `/quests/new?category=&chain=` | Category → Details → Review & post |
+| `/quests/new?category=&chain=` | Category → Details → Review & post. From a step: `?step=&category=&kind=&mode=&title=` pre-fills it |
 | `/quests/:id` | The flyer, the lifecycle tracker, the action panel (join / mark done / confirm / write the card…) |
 | `/chains`, `/chains/:id` | Chains as a trail of stops, "pay it forward" call to action |
 | `/knowledge`, `/knowledge/:id` | Cards split into *personal experience*, *community recommendations*, *official resources* |
@@ -114,17 +114,38 @@ tabs = taken spots), `.stamp` (rubber stamp for DONE / TO CONFIRM / DISPUTED), `
 `.kicker` / `.mono` (Space Mono, the classified-ads typewriter voice), `.masthead-rule`.
 Category colours: Find = sun, Social = pink, Help = sky, Challenges = mint (`lib/quests.ts`).
 
+## 5b. The journey: roadmap steps and quests are one thing
+
+The home page (`/home`, `pages/Journey.tsx`) mixes the profile and the roadmap: a profile banner (who I am,
+situation, steps done), **my road** (past school → *you are here* → target school, a swipeable strip on phones),
+the steps, and a side column with my active quests, my level and badges, and *About me* (bio, needs, interests).
+Each step (`components/JourneyStep.tsx`) carries
+everything that gets it done: open quests from the board (`QuestRow`), students who can help, a knowledge card
+when one is really about the step, the guides, and an **Ask the community for help** button.
+
+- The mapping lives in `backend/app/services/journey.py` (`STEPS`): for each task template key, the quest
+  category/kinds that help, the words that make a knowledge card relevant, and the pre-filled quest to post.
+- `GET /api/roadmap` returns, for each open step, `quests`, `knowledge`, `ask` and `link` besides `helpers`.
+- A quest posted from a step stores it in `details.step` (`POST /api/quests` with `step`; 404 if the step is
+  not on your roadmap). Posting moves the step to *in progress*; when the quest is **completed**, the step is
+  ticked for its creator (`journey.complete_step`, called from `_finalise`).
+- On the board, flyers that help with one of my open steps say so (`for_step`), and the *For you* feed ranks
+  them first. A quest page links back to the step (`roadmap_step`).
+- Settled students (no steps left) see newcomers' requests instead: their journey becomes helping.
+
 ## 6. Demo scenario (spec §12.1)
 
 Reset first: `cd backend` then `.venv\Scripts\python -m app.seed`. Use the **Switch demo account** in the account menu to change
 account in one click.
 
-1. **Alex** → *Quests*: the board and its four categories.
-2. *＋ Post a quest* → Find & Exchange → *I'm looking for…* → housing → "Looking for a room in Rennes from
-   January", budget 450, move-in date → Next → Preview → Publish.
-3. 🎭 **Sarah** → open the quest → *I can help* (the dashboard of Sarah later shows the confirmation banner).
+1. **Alex** → *My journey* (home): 1 of 10 steps done, the visa step open with its guide and helpers.
+2. Open the step *Find accommodation*: a flatshare offer from the board, Sarah and Yasmine, the housing guides →
+   *Ask the community for help* → the form opens pre-filled (housing request, title) → add the budget and a
+   description → *Review quest* → *Post quest*. The step moves to "in progress".
+3. 🎭 **Sarah** → open the quest → *I can help* (Sarah's home later shows the confirmation banner).
 4. 🎭 **Alex** → *Mark as done* → Sarah is ticked → *Ask them to confirm*.
-   🎭 **Sarah** → *Yes, confirm* → **+60 XP +25 🪙**, Sarah reaches level 2.
+   🎭 **Sarah** → *Yes, confirm* → **+60 XP +25 🪙**, Sarah reaches level 2 — and *Find accommodation* is
+   ticked on Alex's journey (2 of 10).
 5. 🎭 **Alex** → *Share what you learned* → publish the card → **+30 XP +10 🪙**.
 6. *Quest chains* → "Your first month in Rennes" (2/4 stops done) → stop 3, *Welcome coffee* → *Count me in*.
 7. *Rewards*: Alex has 50 XP and 15 🪙 (5 from an earlier meetup + 10 from the card) → redeem *A free coffee* →

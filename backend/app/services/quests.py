@@ -40,7 +40,7 @@ from ..schemas import (
     ResolveIn,
     SocialIn,
 )
-from . import rewards
+from . import journey, rewards
 from .errors import ServiceError
 
 ACTIVE = ["OPEN", "JOINED", "IN_PROGRESS", "AWAITING_CONFIRMATION"]
@@ -171,6 +171,7 @@ def quest_full(db: Session, q: Quest, me: Profile | None) -> dict:
             for c in q.contributions
         ],
         "steps": _steps(q),
+        "roadmap_step": journey.step_for(q, journey.my_steps(me), me),
         "knowledge_card": knowledge.card_brief(card) if card else None,
         "related_knowledge": [knowledge.card_brief(c) for c in knowledge.related(db, q)],
         "can": {
@@ -239,9 +240,13 @@ def board(
         quests.sort(key=lambda x: x.start_at or datetime.combine(x.deadline, datetime.min.time()))
     elif scope == "recent":
         quests.sort(key=lambda x: x.created_at, reverse=True)
-    else:
-        quests.sort(key=lambda x: (_relevance(x, me), x.created_at), reverse=True)
-    return {"city": relevant_city(me), "quests": [quest_card(x, me) for x in quests]}
+    steps = journey.my_steps(me)
+    on_my_road = {x.id: journey.step_for(x, steps, me) for x in quests}
+    if scope not in ("upcoming", "recent"):
+        # "for you": quests that move one of my roadmap steps forward come first
+        quests.sort(key=lambda x: (_relevance(x, me) + (2 if on_my_road[x.id] else 0), x.created_at), reverse=True)
+    return {"city": relevant_city(me),
+            "quests": [{**quest_card(x, me), "for_step": on_my_road[x.id]} for x in quests]}
 
 
 def directory(db: Session) -> dict:
@@ -296,6 +301,8 @@ def create(body: FindExchangeIn | SocialIn | HelpLearnIn | ChallengeIn, db: Sess
     db.flush()
     if body.chain_id is not None:
         attach_to_chain(db, quest, body.chain_id, me)
+    if body.step:
+        journey.attach_step(db, me, quest, body.step)
     db.commit()
     db.refresh(quest)
     return quest_full(db, quest, me)
@@ -411,6 +418,7 @@ def _participant_reward_key(q: Quest) -> str | None:
 def _finalise(db: Session, q: Quest) -> list[dict]:
     """All confirmations received: close the quest and pay the creator if they made it happen."""
     q.status, q.completed_at = "COMPLETED", now()
+    journey.complete_step(db, q)  # the roadmap step it was posted from is now done
     paid = []
     if q.category == "social" and any(c.confirmation_status == "CONFIRMED" for c in q.completions):
         paid.append(rewards.award(db, q.creator_id, "organise", f"organise:{q.id}", q.id))

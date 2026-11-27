@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
 import QuestFlyer from "../../components/quests/QuestFlyer";
 import { useToast } from "../../components/ui";
@@ -34,13 +34,16 @@ export default function NewQuest() {
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
+  // posted from a roadmap step: the step, category, kind, mode and title come pre-filled
+  const fromStep = params.get("step");
+  const stepTitle = (useLocation().state as { stepTitle?: string } | null)?.stepTitle;
   const chains = useApi<ChainBrief[]>("/chains");
   const initialCategory = CATEGORY_ORDER.find((c) => c === params.get("category")) ?? null;
   const [step, setStep] = useState(initialCategory ? 1 : 0);
   const [category, setCategory] = useState<QuestCategory | null>(initialCategory);
   const city = user?.arrival_stage === "before_arrival" ? user.city_destination : user?.city_current;
   const [f, setF] = useState({
-    mode: "request", kind: "", title: "", description: "", city: city || "Rennes", area: "",
+    mode: params.get("mode") || "request", kind: params.get("kind") || "", title: params.get("title") || "", description: "", city: city || "Rennes", area: "",
     price: "", move_in: "", condition: "", available_until: "",
     start_at: "", max_participants: "6", online: false, level: "",
     deadline: "", skills: "", exchange: "",
@@ -60,6 +63,7 @@ export default function NewQuest() {
     const base = {
       category, title: f.title, description: f.description, city: f.city, area: f.area,
       visibility: f.visibility, chain_id: f.chain_id ? Number(f.chain_id) : null, kind: f.kind || "other",
+      step: fromStep,
     };
     if (category === "find_exchange")
       return { ...base, mode: f.mode, price: f.price === "" ? null : Number(f.price), move_in: f.move_in || null,
@@ -71,7 +75,7 @@ export default function NewQuest() {
         skills: f.skills.split(",").map((s) => s.trim()).filter(Boolean), exchange: f.exchange };
     return { ...base, objective: f.objective, deadline: f.deadline,
       expected_contributions: f.contributions.split("\n").map((s) => s.trim()).filter(Boolean), completion_criteria: f.criteria };
-  }, [category, f]);
+  }, [category, f, fromStep]);
 
   const rewardKey = category === "find_exchange" && ["housing", "roommate"].includes(f.kind) ? "housing" : category ?? "help_learn";
   const reward = { ...REWARD_PREVIEW[rewardKey] };
@@ -115,8 +119,17 @@ export default function NewQuest() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link to="/quests" className="btn btn-sm">← Quest board</Link>
-      <h1 className="mt-5 text-4xl font-extrabold">Post a quest</h1>
+      {fromStep ? (
+        <Link to="/home" className="btn btn-sm">← My journey</Link>
+      ) : (
+        <Link to="/quests" className="btn btn-sm">← Quest board</Link>
+      )}
+      <h1 className="mt-5 text-4xl font-extrabold">{fromStep ? "Ask the community" : "Post a quest"}</h1>
+      {fromStep && (
+        <p className="mt-2 rounded-xl border-2 border-dashed border-mint bg-mint-soft/50 p-3 text-sm font-bold">
+          🗺️ For your step{stepTitle ? ` “${stepTitle}”` : ""}. When this quest is completed, the step is ticked on your journey.
+        </p>
+      )}
 
       <ol className="mt-5 flex flex-wrap gap-2" aria-label="Steps">
         {STEPS.map((s, i) => (

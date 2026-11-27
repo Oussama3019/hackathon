@@ -148,6 +148,28 @@ export interface Task {
   need: string | null;
   resources: ResourceBrief[];
   helpers: Helper[];
+  /** open quests that help with this step (my own first) */
+  quests: QuestCard[];
+  /** a tip card from students who already did it */
+  knowledge: KnowledgeBrief[];
+  /** the quest to post when stuck, pre-filled */
+  ask: StepAsk | null;
+  link: { to: string; label: string } | null;
+}
+
+export interface StepAsk {
+  step: string;
+  category: QuestCategory;
+  mode: string;
+  kind: string;
+  title: string;
+}
+
+/** a roadmap step, as referenced from a quest */
+export interface StepRef {
+  key: string;
+  title: string;
+  status: TaskStatus;
 }
 
 export interface Progress {
@@ -298,6 +320,8 @@ export interface QuestCard {
   reward: RewardPreview;
   chain: { id: number; title: string; emoji: string; position: number; total: number } | null;
   my_role: "creator" | "participant" | "waitlisted" | null;
+  /** on the board: the roadmap step of mine this quest helps with */
+  for_step?: StepRef | null;
 }
 
 export interface KnowledgeBrief {
@@ -322,6 +346,7 @@ export interface KnowledgeCard extends KnowledgeBrief {
 
 export interface QuestDetail extends QuestCard {
   description: string;
+  roadmap_step: StepRef | null;
   participants: { profile: ProfileCard; status: string; joined_at: string; message: string }[];
   completions: { profile: ProfileCard; status: "PENDING" | "CONFIRMED" | "DISPUTED" }[];
   contributions: { id: number; profile: ProfileCard; role: string; description: string; status: string }[];
