@@ -266,3 +266,98 @@ Indicateurs à mesurer lors d'un pilote : temps pour trouver une ressource, taux
 | Faux profils et arnaques | Vérification du statut si possible, blocage, signalement, aucun paiement |
 
 Décisions proposées à confirmer : stack, ville pilote, liste de catégories, pondérations, hébergement, règles de confidentialité et partage des responsabilités. Les ressources administratives doivent être vérifiées sur leurs sites officiels avant une mise en production. L'assistant IA sourcé est un prolongement facultatif, pas une dépendance du MVP.
+
+---
+
+# Prototype — lancer le projet
+
+Réseau social construit autour du parcours étudiant : profil passé / présent / futur, roadmap personnalisée,
+matching explicable, carte des écoles, forum Q&R, guides pratiques et base de données collaborative.
+
+Démo : une communauté **fictive** d'étudiants à Rennes (Alex arrive de Montréal pour intégrer l'ENSAI).
+
+> Le nom n'est pas encore choisi : il se change à **un seul endroit** côté frontend
+> (`frontend/src/config.ts`) et via la variable d'environnement `APP_NAME` côté API.
+
+## Lancer le projet
+
+Prérequis : Python 3.11+ et Node.js 20+.
+
+```powershell
+# 1. Backend (FastAPI) — http://localhost:8000/docs
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+```
+
+```powershell
+# 2. Frontend (React + Vite) — http://localhost:5173
+cd frontend
+npm install
+npm run dev
+```
+
+La base SQLite (`backend/globalstudent.db`) est créée et remplie automatiquement au premier lancement.
+
+| Commande | Effet |
+| --- | --- |
+| `backend\.venv\Scripts\python -m app.seed` (depuis `backend/`) | Remet les données de démo à zéro (à faire avant chaque répétition) |
+| `backend\.venv\Scripts\python -m pytest` (depuis `backend/`) | Tests API (matching, roadmap, droits, forum, modération) |
+| `npm run build` (depuis `frontend/`) | Build de prod : FastAPI sert alors aussi le site sur http://localhost:8000 |
+
+Pour utiliser PostgreSQL / Supabase : définir `DATABASE_URL` (ex. `postgresql+psycopg://…`) et installer le driver.
+
+## Comptes de démo
+
+Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
+
+| Compte | Rôle dans la démo |
+| --- | --- |
+| `alex@demo.student` | Personnage principal : arrive à Rennes, cherche un logement, visa en cours |
+| `mateo@demo.student` | Erasmus à l'INSA, cherche un stage (montre un matching différent) |
+| `sarah@demo.student` | ENSAI 2e année, a trouvé un logement à Rennes (meilleur match logement) |
+| `camille@demo.student` | Modératrice : file de validation des contributions |
+
+## Parcours de démonstration (3 min)
+
+1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (2/10).
+2. **Matching** — bloc « Students who can help you » → *Housing* : Sarah (95 %) et ses raisons → *Connect*.
+3. **Explore** — `/explore` : carte de Rennes, fiche ENSAI avec ses étudiants.
+   **Community** — question « What associations are available at ENSAI? » : Alex accepte la réponse de Sarah.
+4. **Contribution** — `/contribute` : proposer *ESIR* (clic sur la carte + source), puis se connecter en
+   Camille → `/admin` → *Approve* → l'école apparaît dans Explore. La file contient aussi « INSA de Rennes »,
+   détecté comme doublon.
+5. Extension : `/resources` (guide de Rennes, visa, CAF), reliés aux tâches de la roadmap.
+
+## Architecture
+
+Monolithe modulaire : un frontend, une API, une base.
+
+```
+backend/app/
+  main.py            entrée FastAPI (+ sert frontend/dist si présent)
+  models.py          modèles SQLAlchemy (education_records PAST/CURRENT/TARGET)
+  schemas.py         validation Pydantic des entrées
+  security.py        auth par token de session, rôle admin vérifié côté serveur
+  routers/           auth, profiles, checklist (roadmap), recommendations, schools,
+                     resources, questions, connections, submissions
+  services/
+    matching.py      score pondéré S(u,v|b) = Σ w_k(b)·s_k(u,v) + raisons
+    checklist.py     moteur de règles de la roadmap (idempotent, garde les tâches faites)
+    moderation.py    détection de doublons + création des entrées approuvées
+  seed.py            données fictives de Rennes
+frontend/src/
+  pages/             une page par écran
+  components/        UI partagée (cartes, carte Leaflet, matching, tâches…)
+  index.css          design system « carnet de route » (Tailwind v4)
+```
+
+## À faire avant la présentation
+
+- **Vérifier les guides administratifs** (`RESOURCES` dans `backend/app/seed.py`) : liens officiels et étapes.
+  `last_verified` est volontairement vide (affiché « not verified yet ») : renseigner une date une fois vérifié.
+- Les noms de programmes et coordonnées des écoles sont simplifiés/approximatifs ; étudiants, entreprises,
+  questions et messages sont fictifs.
+- Mettre le vrai lien de don dans `frontend/src/pages/Support.tsx` (`DONATION_URL`).
+- Auth de démo (tokens en base) : à remplacer par Supabase Auth pour une vraie mise en ligne.
