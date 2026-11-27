@@ -13,7 +13,8 @@ from ..models import Profile, Quest, now
 from .errors import ServiceError
 
 # step key -> quests that help (category, kind or None = any kind), words that make a knowledge card
-# relevant ("tips"), and the quest to post when stuck ("ask")
+# relevant ("tips"), what a student who leaves can pass on for it ("handover"), and the quest to post
+# when stuck ("ask")
 STEPS: dict[str, dict] = {
     "confirm_admission": {
         "match": [("help_learn", "orientation"), ("help_learn", "studies")],
@@ -37,6 +38,7 @@ STEPS: dict[str, dict] = {
     },
     "find_accommodation": {
         "match": [("find_exchange", "housing"), ("find_exchange", "roommate")],
+        "handover": {"kinds": ["room"]},
         "tips": ["room", "flat", "housing", "landlord"],
         "ask": {"category": "find_exchange", "mode": "request", "kind": "housing",
                 "title": "Looking for a room in Rennes"},
@@ -54,16 +56,19 @@ STEPS: dict[str, dict] = {
     "apply_caf": {
         "match": [("help_learn", "paperwork")],
         "tips": ["caf"],
+        "handover": {"kinds": ["tips"], "words": ["caf"]},
         "ask": {"category": "help_learn", "mode": "request", "kind": "paperwork",
                 "title": "Can someone help me with my CAF application?"},
     },
     "transport_card": {
         "match": [("find_exchange", "bike")],
+        "handover": {"kinds": ["bike"]},
         "ask": {"category": "find_exchange", "mode": "request", "kind": "bike",
                 "title": "Looking for a second-hand bike"},
     },
     "student_associations": {
         "match": [("social", None)],
+        "handover": {"kinds": ["contacts"], "words": ["club", "association", "friends"]},
         "ask": {"category": "social", "mode": "event", "kind": "coffee",
                 "title": "Coffee to meet other new students"},
     },
@@ -74,6 +79,7 @@ STEPS: dict[str, dict] = {
     },
     "internship_apply": {
         "match": [("help_learn", "cv")],
+        "handover": {"kinds": ["contacts"], "words": ["intern"]},
         "ask": {"category": "help_learn", "mode": "request", "kind": "cv",
                 "title": "Tips for my internship applications"},
     },
@@ -129,8 +135,14 @@ def knowledge_for_step(db: Session, key: str, city: str) -> list[dict]:
 
 
 def step_extras(db: Session, me: Profile, key: str, city: str) -> dict:
+    from . import handovers  # local import: keeps journey importable from quests
+
     meta = STEPS.get(key, {})
+    passed_on = meta.get("handover")
     return {
+        # what students who leave pass on for this step (shown first: it is the most concrete help)
+        "handover_items": handovers.items_for_step(db, me, passed_on["kinds"], passed_on.get("words"))
+        if passed_on else [],
         "quests": quests_for_step(db, me, key),
         "knowledge": knowledge_for_step(db, key, city),
         "ask": {**meta["ask"], "step": key} if "ask" in meta else None,

@@ -25,6 +25,7 @@ REWARD_TABLE: dict[str, tuple[int, int, str]] = {
     "organise": (30, 10, "Organised an activity that took place"),
     "contribution": (50, 15, "Verified challenge contribution"),
     "knowledge": (30, 10, "Published a knowledge contribution"),
+    "handover": (30, 10, "Passed something on to a newcomer"),
 }
 DAILY_XP_CAP = 300
 
@@ -96,7 +97,8 @@ def reputation(db: Session, profile_id: int) -> dict:
     for t in paid:
         kind = t.source_key.split(":")[0]
         by_kind[kind] = by_kind.get(kind, 0) + 1
-    helped = by_kind.get("help", 0) + by_kind.get("housing", 0) + by_kind.get("exchange", 0)
+    helped = (by_kind.get("help", 0) + by_kind.get("housing", 0) + by_kind.get("exchange", 0)
+              + by_kind.get("handover", 0))
     knowledge = dao.cards_by_contributor(db, profile_id)
     stats = {
         "quests_completed": len({t.source_quest_id for t in paid if t.source_quest_id}),
@@ -116,6 +118,8 @@ def reputation(db: Session, profile_id: int) -> dict:
         badges.append({"key": "study_mentor", "label": "Study Mentor", "emoji": "🎓"})
     if knowledge >= 1:
         badges.append({"key": "city_guide", "label": "City Guide", "emoji": "🗺️"})
+    if by_kind.get("handover", 0) >= 1:
+        badges.append({"key": "passed_it_on", "label": "Passed It On", "emoji": "🔁"})
     total = sum(stats.values())
     return {
         "level": level_for(xp),

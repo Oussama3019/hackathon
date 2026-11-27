@@ -257,3 +257,42 @@ class ReportIn(BaseModel):
 class ResolveIn(BaseModel):
     action: Literal["complete", "cancel"]
     note: str = Field(default="", max_length=1000)
+
+
+# =============================================================================
+# HANDOVER
+# =============================================================================
+ItemKind = Literal["room", "furniture", "bike", "kitchen", "books", "tips", "contacts", "other"]
+
+
+class ArrivalIn(BaseModel):
+    city: str = Field(min_length=2, max_length=80)
+    school_id: int | None = None
+    arriving_on: date
+
+
+class HandoverItemIn(BaseModel):
+    kind: ItemKind
+    title: str = Field(min_length=3, max_length=140)
+    description: str = Field(default="", max_length=1500)
+    price: int | None = Field(default=None, ge=0, le=5000)  # None = free
+    price_unit: Literal["", "month"] = ""
+
+
+class HandoverIn(BaseModel):
+    city: str = Field(min_length=2, max_length=80)
+    school_id: int | None = None
+    leaving_on: date
+    heading_to: str = Field(default="", max_length=120)
+    note: str = Field(default="", max_length=3000)
+    items: list[HandoverItemIn] = Field(default_factory=list, max_length=30)
+
+
+class HandoverUpdate(BaseModel):
+    leaving_on: date | None = None
+    heading_to: str | None = Field(default=None, max_length=120)
+    note: str | None = Field(default=None, max_length=3000)
+
+
+class HandoverRequestIn(BaseModel):
+    message: str = Field(default="", max_length=1000)

@@ -14,6 +14,7 @@ from .routers import (
     auth,
     checklist,
     connections,
+    handovers,
     profiles,
     questions,
     recommendations,
@@ -48,7 +49,7 @@ async def handle_service_error(request: Request, error: ServiceError):
     return await http_exception_handler(request, HTTPException(error.status_code, error.detail))
 
 
-for r in (auth, profiles, checklist, recommendations, schools, resources, questions, connections, submissions, quests):
+for r in (auth, profiles, checklist, recommendations, schools, resources, questions, connections, submissions, quests, handovers):
     app.include_router(r.router)
 
 

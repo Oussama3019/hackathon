@@ -330,6 +330,13 @@ Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
 
 ## Parcours de démonstration (3 min)
 
+**Branche `handover` — démo principale : la passation.** Chaque semestre, des étudiants quittent la ville au
+moment où d'autres arrivent ; ceux qui partent ont exactement ce dont les nouveaux ont besoin (chambre, vélo,
+meubles, astuces, contacts). Sarah quitte Rennes 2 jours avant l'arrivée d'Alex, dans la même école : Alex
+demande à reprendre sa chambre, Sarah accepte, une conversation s'ouvre. Scénario complet et architecture :
+[docs/HANDOVER.md](docs/HANDOVER.md).
+
+
 **Démo principale : le parcours** (scénario détaillé dans [docs/QUESTS.md](docs/QUESTS.md#6-demo-scenario-spec-121)).
 La roadmap est la page d'accueil ; chaque étape contient les quêtes, les étudiants, les guides et un bouton
 « Ask the community ». Depuis l'étape *Find accommodation*, Alex publie une quête logement → Sarah la rejoint → Alex la marque terminée → Sarah confirme (+60 XP) →

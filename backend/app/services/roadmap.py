@@ -32,6 +32,7 @@ def _task_dict(db: Session, t: UserTask, me: Profile, with_helpers: bool) -> dic
         "resources": [ser.resource_brief(r) for r in resources],
         "helpers": [],
         "quests": [],
+        "handover_items": [],
         "knowledge": [],
         "ask": None,
         "link": None,

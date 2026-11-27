@@ -10,7 +10,7 @@ import RewardBurst from "./quests/RewardBurst";
 import { Avatar } from "./ui";
 
 /**
- * Four places. The journey (roadmap) is home; quests, people and schools all feed into its steps.
+ * Four places. The journey (roadmap) is home; handovers, quests, people and schools all feed into its steps.
  * Rewards live behind the coins pill and the inbox behind 📬, so they need no tab of their own.
  */
 export const NAV_GROUPS = [
@@ -24,14 +24,16 @@ export const NAV_GROUPS = [
     tabs: [],
   },
   {
-    key: "quests",
-    label: "Quests",
-    short: "Quests",
-    emoji: "📌",
-    to: "/quests",
-    match: ["/quests", "/chains", "/knowledge"],
+    // students who leave pass their life on to students who arrive; quests are the other ways to help
+    key: "handovers",
+    label: "Handovers",
+    short: "Handovers",
+    emoji: "🔁",
+    to: "/handovers",
+    match: ["/handovers", "/quests", "/chains", "/knowledge"],
     tabs: [
-      { to: "/quests", label: "Quest board", short: "Board" },
+      { to: "/handovers", label: "Leaving & arriving", short: "Handovers" },
+      { to: "/quests", label: "Quest board", short: "Quests" },
       { to: "/chains", label: "Quest chains", short: "Chains" },
       { to: "/knowledge", label: "Knowledge" },
     ],

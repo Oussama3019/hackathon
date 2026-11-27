@@ -8,6 +8,9 @@ import Community from "./pages/Community";
 import Contribute from "./pages/Contribute";
 import EditProfile from "./pages/EditProfile";
 import Explore from "./pages/Explore";
+import HandoverPage from "./pages/handover/HandoverPage";
+import Handovers from "./pages/handover/Handovers";
+import MyHandover from "./pages/handover/MyHandover";
 import Inbox from "./pages/Inbox";
 import Journey from "./pages/Journey";
 import Landing from "./pages/Landing";
@@ -37,6 +40,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function ProfileRoute() {
   const { id } = useParams();
   return <ProfilePage key={id} />;
+}
+
+/** Remount the handover page when the id changes, so local state is reset. */
+function HandoverRoute() {
+  const { id } = useParams();
+  return <HandoverPage key={id} />;
 }
 
 /** Remount the quest page when the id changes, so local state is reset. */
@@ -74,6 +83,9 @@ export default function App() {
               <Route path="/home" element={<Journey />} />
               {/* the roadmap is the home page now */}
               <Route path="/roadmap" element={<Navigate to="/home" replace />} />
+              <Route path="/handovers" element={<Handovers />} />
+              <Route path="/handovers/mine" element={<MyHandover />} />
+              <Route path="/handovers/:id" element={<HandoverRoute />} />
               <Route path="/quests" element={<QuestBoard />} />
               <Route path="/quests/new" element={<NewQuest />} />
               <Route path="/quests/:id" element={<QuestRoute />} />

@@ -7,7 +7,8 @@ from .models import now
 from .services.auth import DEMO_PASSWORD, hash_password
 from .services.checklist import generate_tasks
 
-DEMO_FIXTURES = ("01_catalog.sql", "02_profiles.sql", "03_roadmap_and_resources.sql", "04_community.sql", "06_quests.sql")
+DEMO_FIXTURES = ("01_catalog.sql", "02_profiles.sql", "03_roadmap_and_resources.sql", "04_community.sql", "06_quests.sql",
+                 "07_handovers.sql")
 
 
 def seed(db: Session) -> None:

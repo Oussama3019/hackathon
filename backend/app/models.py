@@ -542,3 +542,77 @@ class Report(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
     reporter: Mapped[Profile] = relationship()
+
+
+# =============================================================================
+# HANDOVER — students who leave pass their life on to students who arrive
+# (room, bike, furniture, tips, contacts). All in new tables, so an existing
+# database only needs `create_all` (run at startup), not a migration.
+# =============================================================================
+class Arrival(Base):
+    """When and where a student arrives (used to match them with students who leave)."""
+    __tablename__ = "arrivals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), unique=True)
+    city: Mapped[str] = mapped_column(String(80))
+    school_id: Mapped[int | None] = mapped_column(ForeignKey("schools.id"), nullable=True)
+    arriving_on: Mapped[date] = mapped_column(Date)
+
+    school: Mapped[School | None] = relationship()
+
+
+class Handover(Base):
+    """A student who leaves a city, and everything they pass on."""
+    __tablename__ = "handovers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), unique=True)
+    city: Mapped[str] = mapped_column(String(80), index=True)
+    school_id: Mapped[int | None] = mapped_column(ForeignKey("schools.id"), nullable=True)
+    leaving_on: Mapped[date] = mapped_column(Date)
+    heading_to: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(Text, default="")  # "what I wish I'd known"
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    profile: Mapped[Profile] = relationship()
+    school: Mapped[School | None] = relationship()
+    items: Mapped[list["HandoverItem"]] = relationship(
+        back_populates="handover", cascade="all, delete-orphan", order_by="HandoverItem.id"
+    )
+
+
+class HandoverItem(Base):
+    __tablename__ = "handover_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    handover_id: Mapped[int] = mapped_column(ForeignKey("handovers.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))  # room | furniture | bike | kitchen | books | tips | contacts | other
+    title: Mapped[str] = mapped_column(String(140))
+    description: Mapped[str] = mapped_column(Text, default="")
+    price: Mapped[int | None] = mapped_column(Integer, nullable=True)  # euros; None = free
+    price_unit: Mapped[str] = mapped_column(String(20), default="")  # "" | "month"
+    status: Mapped[str] = mapped_column(String(20), default="AVAILABLE")  # AVAILABLE | TAKEN
+    taken_by_id: Mapped[int | None] = mapped_column(ForeignKey("profiles.id"), nullable=True)
+
+    handover: Mapped[Handover] = relationship(back_populates="items")
+    taken_by: Mapped[Profile | None] = relationship()
+    requests: Mapped[list["HandoverRequest"]] = relationship(
+        back_populates="item", cascade="all, delete-orphan", order_by="HandoverRequest.created_at"
+    )
+
+
+class HandoverRequest(Base):
+    """An arriving student asks to take over an item."""
+    __tablename__ = "handover_requests"
+    __table_args__ = (UniqueConstraint("item_id", "profile_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("handover_items.id", ondelete="CASCADE"), index=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"), index=True)
+    message: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="PENDING")  # PENDING | ACCEPTED | DECLINED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+    item: Mapped[HandoverItem] = relationship(back_populates="requests")
+    profile: Mapped[Profile] = relationship()

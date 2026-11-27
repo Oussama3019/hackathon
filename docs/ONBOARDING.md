@@ -133,7 +133,13 @@ All demo accounts use the password **`rennes2026`**. The login page shows clicka
 Other seeded students (log in with `<firstname>@demo.student`): `yasmine`, `lina`, `chloe`, `kwame`, `hugo`,
 `ines`, `theo`. See [Demo data](#10-demo-data).
 
-### The 3-minute demo (Quest System)
+### The 3-minute demo (handover branch)
+
+On the `handover` branch the pitch is the **handover**: students who leave pass their room, bike, tips and
+friends on to students who arrive the same week at the same school. Script, matching rules and API:
+[HANDOVER.md](HANDOVER.md). The journey and quest demo below still works.
+
+### The journey and quest demo
 
 The journey is the heart of the demo: the roadmap is the home page, and quests are how each step gets done.
 The step-by-step script is in [QUESTS.md §6](QUESTS.md#6-demo-scenario-spec-121): from the step *Find

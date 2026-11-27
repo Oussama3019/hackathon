@@ -148,6 +148,8 @@ export interface Task {
   need: string | null;
   resources: ResourceBrief[];
   helpers: Helper[];
+  /** what students who leave pass on for this step (a room, a bike, tips…) */
+  handover_items: StepHandoverItem[];
   /** open quests that help with this step (my own first) */
   quests: QuestCard[];
   /** a tip card from students who already did it */
@@ -437,4 +439,67 @@ export interface ShopReward {
   expiry_date: string | null;
   available: boolean;
   affordable: boolean;
+}
+
+/* ------------------------------------------------------------------ Handover */
+export type ItemKind = "room" | "furniture" | "bike" | "kitchen" | "books" | "tips" | "contacts" | "other";
+
+export interface HandoverRequestView {
+  id: number;
+  profile: ProfileCard;
+  message: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED";
+  created_at: string;
+}
+
+export interface HandoverItem {
+  id: number;
+  kind: ItemKind;
+  title: string;
+  description: string;
+  price: number | null;
+  price_unit: "" | "month";
+  status: "AVAILABLE" | "TAKEN";
+  taken_by: ProfileCard | null;
+  requests_count: number;
+  my_request: "PENDING" | "ACCEPTED" | "DECLINED" | null;
+  /** only for the student who leaves */
+  requests?: HandoverRequestView[];
+}
+
+export interface HandoverMatch {
+  score: number;
+  percent: number;
+  reasons: string[];
+}
+
+export interface HandoverBrief {
+  id: number;
+  profile: ProfileCard;
+  city: string;
+  school: { id: number; short_name: string; emoji: string } | null;
+  leaving_on: string;
+  heading_to: string;
+  items_available: number;
+  items_total: number;
+  preview: { kind: ItemKind; title: string }[];
+  mine: boolean;
+  match: HandoverMatch | null;
+}
+
+export interface Handover extends HandoverBrief {
+  note: string;
+  items: HandoverItem[];
+}
+
+export interface Arrival {
+  city: string;
+  school: { id: number; short_name: string; emoji: string } | null;
+  arriving_on: string | null;
+  saved: boolean;
+}
+
+/** an item shown inside a roadmap step */
+export interface StepHandoverItem extends HandoverItem {
+  handover: HandoverBrief;
 }

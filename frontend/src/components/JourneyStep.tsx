@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import { ITEM_KIND, dayText, priceText } from "../lib/handover";
 import { COLOR_SOFT, TASK_CATEGORY_COLOR } from "../lib/meta";
 import type { Progress, Task, TaskStatus } from "../types";
 import QuestRow from "./quests/QuestRow";
 import { Avatar, useToast } from "./ui";
 
 /**
- * One step of the journey. Open, it holds everything that gets the step done:
- * quests on the board, students who did it, a tip card, guides — and a pre-filled quest to ask for help.
+ * One step of the journey. Open, it holds everything that gets the step done: what students who leave
+ * pass on (a room, a bike…), quests on the board, students who did it, a tip card, guides — and a
+ * pre-filled quest to ask for help.
  */
 export default function JourneyStep({
   task,
@@ -39,9 +41,11 @@ export default function JourneyStep({
   const askUrl = task.ask
     ? `/quests/new?${new URLSearchParams({ ...task.ask }).toString()}`
     : null;
-  const hasHelp = task.quests.length > 0 || task.helpers.length > 0 || task.knowledge.length > 0 || !!askUrl;
+  const hasHelp = task.handover_items.length > 0 || task.quests.length > 0 || task.helpers.length > 0 || task.knowledge.length > 0 || !!askUrl;
+  const passedOn = task.handover_items[0];
   const meta = [
     task.status === "in_progress" && "in progress",
+    passedOn && !done && `🔁 ${passedOn.handover.profile.full_name.split(" ")[0]}'s ${ITEM_KIND[passedOn.kind].label.toLowerCase()}`,
     task.due_date && !done && `due ${new Date(task.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`,
     task.quests.length > 0 && !done && `${task.quests.length} quest${task.quests.length > 1 ? "s" : ""} on the board`,
   ].filter(Boolean);
@@ -116,6 +120,29 @@ export default function JourneyStep({
           {/* who and what can help */}
           {!done && hasHelp && (
             <div className="space-y-4">
+              {task.handover_items.length > 0 && (
+                <div>
+                  <div className="kicker mb-2 text-ink-soft">🔁 Passed on by students who leave</div>
+                  <div className="space-y-2">
+                    {task.handover_items.map((i) => (
+                      <Link
+                        key={i.id}
+                        to={`/handovers/${i.handover.id}`}
+                        className="flex items-center gap-3 rounded-xl border-2 border-ink bg-mint-soft p-2.5 transition hover:-translate-y-0.5 hover:shadow-pop-sm"
+                      >
+                        <Avatar profile={i.handover.profile} size="sm" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold">{ITEM_KIND[i.kind].emoji} {i.title}</span>
+                          <span className="mono block truncate text-xs text-ink-soft">
+                            {i.handover.profile.full_name.split(" ")[0]} leaves {dayText(i.handover.leaving_on)} · {priceText(i)}
+                          </span>
+                        </span>
+                        {i.my_request ? <span className="kicker shrink-0 rounded bg-sun px-1.5 py-0.5">asked</span> : <span aria-hidden>→</span>}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
               {task.quests.length > 0 && (
                 <div>
                   <div className="kicker mb-2 text-ink-soft">On the quest board</div>

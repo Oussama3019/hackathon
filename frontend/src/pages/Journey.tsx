@@ -1,27 +1,32 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import ArrivalForm from "../components/handover/ArrivalForm";
+import HandoverSheet from "../components/handover/HandoverSheet";
 import JourneyStep from "../components/JourneyStep";
 import QuestRow from "../components/quests/QuestRow";
 import { Avatar, Chip, ErrorBox, Loading, ProgressRing, useToast } from "../components/ui";
 import { useAuth } from "../lib/auth";
+import { fromNow } from "../lib/handover";
 import { STATUS_LABEL } from "../lib/meta";
 import { useApi } from "../lib/useApi";
-import type { EducationRecord, Profile, Progress, QuestCard, Roadmap, Task, Wallet } from "../types";
+import type { Arrival, EducationRecord, Handover, Profile, Progress, QuestCard, Roadmap, Task, Wallet } from "../types";
 import { LevelBar } from "./quests/Rewards";
 
 const ACTIVE = ["OPEN", "JOINED", "IN_PROGRESS", "AWAITING_CONFIRMATION"];
 
 /**
  * Home = my journey: who I am, where I come from and where I'm heading (the profile),
- * and the steps to get there (the roadmap). Every step carries the quests, people,
- * tips and guides that get it done, so there is no separate "quests" world to switch to.
+ * the student whose life I can take over when I arrive (the handover), and the steps to get there
+ * (the roadmap). Every step carries what leaving students pass on, quests, people, tips and guides.
  */
 export default function Journey() {
   const { user } = useAuth();
   const roadmap = useApi<Roadmap>("/roadmap");
   const mine = useApi<{ to_confirm: QuestCard[]; created: QuestCard[]; joined: QuestCard[] }>("/quests/mine");
   const wallet = useApi<Wallet>(user?.role === "student" ? "/me/rewards" : null);
+  const handover = useApi<{ handover: Handover | null; pending: number; arrival: Arrival | null }>(
+    user?.role === "student" ? "/handovers/mine" : null);
   const [busy, setBusy] = useState(false);
   // a step just ticked stays in focus for a moment, so the next one does not slide under the cursor
   // (otherwise a double-click ticks two steps)
@@ -71,6 +76,8 @@ export default function Journey() {
   return (
     <div className="space-y-8">
       <Passport user={user} progress={roadmap.data?.progress} />
+
+      {handover.data && <HandoverOnHome user={user} mine={handover.data} />}
 
       <Road education={user.education} progress={roadmap.data?.progress} />
 
@@ -155,11 +162,66 @@ export default function Journey() {
             </Link>
           )}
 
+          {handover.data && !handover.data.handover && user.arrival_stage === "settled" && (
+            <Link to="/handovers/mine" className="card-flat block bg-mint-soft p-4 transition hover:bg-mint">
+              <h2 className="font-extrabold">🛫 Leaving at the end of the semester?</h2>
+              <p className="mt-1 text-sm">Someone arrives the week you leave. Pass on your room, your bike and your tips →</p>
+            </Link>
+          )}
+
           <AboutMe user={user} />
         </aside>
       </div>
     </div>
   );
+}
+
+/**
+ * The handover, where it matters most:
+ * - leaving: my handover and the requests waiting for an answer;
+ * - arriving: the student who leaves just before I arrive, and what they pass on;
+ * - arriving without a date yet: ask for it (the date is what makes the match).
+ */
+function HandoverOnHome({ user, mine }: { user: Profile; mine: { handover: Handover | null; pending: number; arrival: Arrival | null } }) {
+  const arriving = user.arrival_stage !== "settled";
+  const match = useApi<{ handover: Handover | null }>(arriving && !mine.handover ? "/handovers/match" : null);
+
+  if (mine.handover) {
+    const h = mine.handover;
+    return (
+      <Link to="/handovers/mine" className="card card-hover flex flex-wrap items-center gap-4 bg-mint-soft p-5">
+        <span className="text-4xl">🛫</span>
+        <div className="min-w-0 flex-1">
+          <div className="font-display text-xl font-extrabold">You leave {h.city} {fromNow(h.leaving_on)}</div>
+          <div className="text-sm">
+            {h.items_available} of {h.items_total} things still to pass on
+            {mine.pending > 0 && <> · <b>{mine.pending} newcomer{mine.pending > 1 ? "s" : ""} asked to take something over</b></>}
+          </div>
+        </div>
+        <span className="btn btn-ink btn-sm">{mine.pending > 0 ? "Answer →" : "My handover →"}</span>
+      </Link>
+    );
+  }
+  if (match.data?.handover) {
+    return (
+      <HandoverSheet
+        h={match.data.handover}
+        limit={3}
+        kicker="🔁 your handover match"
+        onChange={(h) => match.setData({ handover: h })}
+      />
+    );
+  }
+  if (arriving && match.data && !mine.arrival?.arriving_on) {
+    return (
+      <section className="card bg-sky-soft p-5">
+        <h2 className="font-display text-xl font-extrabold">🛬 When do you arrive?</h2>
+        <p className="mb-3 mt-1 text-sm">Students leave {user.city_destination || user.city_current} every week. Your date finds the one whose room, bike and tips you can take over.</p>
+        <ArrivalForm arrival={mine.arrival} onSaved={() => match.reload()} />
+      </section>
+    );
+  }
+  return null;
 }
 
 /** Who I am, at a glance — the top of my profile. */
