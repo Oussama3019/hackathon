@@ -276,6 +276,9 @@ matching explicable, carte des écoles, forum Q&R, guides pratiques et base de d
 
 Démo : une communauté **fictive** d'étudiants à Rennes (Alex arrive de Montréal pour intégrer l'ENSAI).
 
+> 📘 **Nouveau dans l'équipe ?** Lis le guide complet : [docs/ONBOARDING.md](docs/ONBOARDING.md)
+> (installation, architecture, modèle de données, matching, roadmap, API, frontend, recettes, dépannage).
+
 > Le nom n'est pas encore choisi : il se change à **un seul endroit** côté frontend
 > (`frontend/src/config.ts`) et via la variable d'environnement `APP_NAME` côté API.
 
@@ -321,7 +324,7 @@ Mot de passe commun : `rennes2026` (cartes cliquables sur la page de connexion).
 
 ## Parcours de démonstration (3 min)
 
-1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (2/10).
+1. **Profil** — `/home` : parcours passé → présent → futur d'Alex, roadmap (1/10 faite, 1 en cours).
 2. **Matching** — bloc « Students who can help you » → *Housing* : Sarah (95 %) et ses raisons → *Connect*.
 3. **Explore** — `/explore` : carte de Rennes, fiche ENSAI avec ses étudiants.
    **Community** — question « What associations are available at ENSAI? » : Alex accepte la réponse de Sarah.
