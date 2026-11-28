@@ -56,7 +56,7 @@ export default function Landing() {
         <div>
           <div className="hand mb-3 text-3xl text-tomato">bienvenue à Rennes 👋</div>
           <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl">
-            {t("Studying abroad isn't just about")} <span className="squiggle">{t("getting accepted")}</span>.
+            {t(APP_TAGLINE)}
           </h1>
           <p className="mt-6 max-w-xl text-xl text-ink-soft">
             {t("Housing, paperwork, a new city, new friends, the first internship… {app} brings the whole student journey together — and connects you with students who have already been there.", { app: APP_NAME })}

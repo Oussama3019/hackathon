@@ -85,7 +85,7 @@ export const FR: Record<string, string> = {
   "{group} sections": "Rubriques {group}",
   "Your journey helps someone else's journey · Hackathon prototype · All students and partners are fictional ·": "Ton parcours aide le parcours de quelqu’un d’autre · Prototype de hackathon · Tous les étudiants et partenaires sont fictifs ·",
   // ------------------------------------------------------------------ landing
-  "A social network built around the student journey.": "Le réseau social construit autour du parcours étudiant.",
+  "Every student has a journey. No student should walk it alone.": "Chaque étudiant a un parcours. Aucun étudiant ne devrait le parcourir seul.",
   "My space →": "Mon espace →",
   "Try the demo →": "Essayer la démo →",
   "Studying abroad isn't just about": "Étudier à l’étranger, ce n’est pas seulement",
