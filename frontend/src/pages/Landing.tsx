@@ -49,7 +49,7 @@ export default function Landing() {
         <div>
           <div className="hand mb-3 text-3xl text-tomato">bienvenue à Rennes 👋</div>
           <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl">
-            The student leaving your city has <span className="squiggle">everything you need</span>.
+            Every student has a journey. <span className="squiggle">No student should walk it alone.</span>
           </h1>
           <p className="mt-6 max-w-xl text-xl text-ink-soft">
             Every semester, students leave for an exchange or an internship the same week others arrive. Their room,
