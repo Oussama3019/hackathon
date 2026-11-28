@@ -207,11 +207,6 @@ export default function QuestDetail() {
                 {q.roadmap_step.status === "done" ? ` · ${t("done ✓")}` : q.my_role === "creator" && q.details.step ? ` · ${t("ticked when this quest is completed")}` : ""} →
               </Link>
             )}
-            {q.chain && (
-              <Link to={`/chains/${q.chain.id}`} className="mt-5 flex items-center gap-2 rounded-xl border-2 border-dashed border-tomato p-3 text-sm font-bold hover:bg-tomato-soft">
-                {q.chain.emoji} {t("Stop {pos} of {total} in “{chain}”", { pos: q.chain.position, total: q.chain.total, chain: q.chain.title })} →
-              </Link>
-            )}
           </div>
           <StatusStamp status={q.status} className="absolute right-5 top-8 text-base animate-stamp" />
         </article>

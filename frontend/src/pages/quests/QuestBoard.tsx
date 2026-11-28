@@ -15,7 +15,6 @@ const SCOPES = [
   { key: "nearby", label: "Nearby" },
   { key: "upcoming", label: "Upcoming" },
   { key: "recent", label: "New" },
-  { key: "chains", label: "In a chain" },
   { key: "mine", label: "Mine" },
 ];
 

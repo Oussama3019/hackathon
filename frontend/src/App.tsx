@@ -19,7 +19,6 @@ import QuestionPage from "./pages/QuestionPage";
 import Resources, { ResourcePage } from "./pages/Resources";
 import SchoolPage from "./pages/SchoolPage";
 import Support from "./pages/Support";
-import Chains, { ChainPage } from "./pages/quests/Chains";
 import Knowledge, { KnowledgePage } from "./pages/quests/Knowledge";
 import NewQuest from "./pages/quests/NewQuest";
 import QuestBoard from "./pages/quests/QuestBoard";
@@ -78,8 +77,8 @@ export default function App() {
               <Route path="/quests" element={<QuestBoard />} />
               <Route path="/quests/new" element={<NewQuest />} />
               <Route path="/quests/:id" element={<QuestRoute />} />
-              <Route path="/chains" element={<Chains />} />
-              <Route path="/chains/:id" element={<ChainPage />} />
+              <Route path="/chains" element={<Navigate to="/quests" replace />} />
+              <Route path="/chains/:id" element={<Navigate to="/quests" replace />} />
               <Route path="/knowledge" element={<Knowledge />} />
               <Route path="/knowledge/:id" element={<KnowledgePage />} />
               <Route path="/rewards" element={<Rewards />} />

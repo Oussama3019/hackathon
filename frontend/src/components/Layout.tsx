@@ -56,10 +56,9 @@ export const NAV_GROUPS = [
     short: "Quests",
     emoji: "📌",
     to: "/quests",
-    match: ["/quests", "/chains", "/knowledge"],
+    match: ["/quests", "/knowledge"],
     tabs: [
       { to: "/quests", label: "Quest board", short: "Board" },
-      { to: "/chains", label: "Quest chains", short: "Chains" },
       { to: "/knowledge", label: "Knowledge" },
     ],
   },

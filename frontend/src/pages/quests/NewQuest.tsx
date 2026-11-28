@@ -8,7 +8,7 @@ import { t } from "../../lib/i18n";
 import { COLOR_BG, COLOR_SOFT } from "../../lib/meta";
 import { CATEGORY_META, CATEGORY_ORDER, KINDS_BY_CATEGORY, KIND_META } from "../../lib/quests";
 import { useApi } from "../../lib/useApi";
-import type { ChainBrief, KnowledgeBrief, QuestCard, QuestCategory, QuestDetail } from "../../types";
+import type { KnowledgeBrief, QuestCard, QuestCategory, QuestDetail } from "../../types";
 
 const STEPS = ["Category", "Details", "Review & post"];
 // Mirrors services/rewards.py so the preview is honest (the server decides the real payment).
@@ -39,7 +39,6 @@ export default function NewQuest() {
   // posted from a roadmap step: the step, category, kind, mode and title come pre-filled
   const fromStep = params.get("step");
   const stepTitle = (useLocation().state as { stepTitle?: string } | null)?.stepTitle;
-  const chains = useApi<ChainBrief[]>("/chains");
   const initialCategory = CATEGORY_ORDER.find((c) => c === params.get("category")) ?? null;
   const [step, setStep] = useState(initialCategory ? 1 : 0);
   const [category, setCategory] = useState<QuestCategory | null>(initialCategory);
@@ -50,7 +49,7 @@ export default function NewQuest() {
     start_at: "", max_participants: "6", online: false, level: "",
     deadline: "", skills: "", exchange: "",
     objective: "", contributions: "", criteria: "",
-    visibility: "public", chain_id: params.get("chain") ?? "",
+    visibility: "public",
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,7 +63,7 @@ export default function NewQuest() {
     if (!category) return null;
     const base = {
       category, title: f.title, description: f.description, city: f.city, area: f.area,
-      visibility: f.visibility, chain_id: f.chain_id ? Number(f.chain_id) : null, kind: f.kind || "other",
+      visibility: f.visibility, kind: f.kind || "other",
       step: fromStep,
     };
     if (category === "find_exchange")
@@ -272,12 +271,6 @@ export default function NewQuest() {
                 ))}
               </div>
             </div>
-            <Field label="Part of a quest chain? (optional)" hint="Add your quest as a stop of a bigger community journey.">
-              <select className="input" value={f.chain_id} onChange={(e) => set("chain_id", e.target.value)}>
-                <option value="">{t("No chain")}</option>
-                {chains.data?.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.title}</option>)}
-              </select>
-            </Field>
             <div className="rounded-xl bg-sun-soft p-4">
               <div className="mono text-lg font-bold">+{reward.xp} XP · +{reward.coins} 🪙 {t("for {who}", { who: t(reward.who) })}</div>
               <p className="mt-1 text-sm text-ink-soft">

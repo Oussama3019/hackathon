@@ -42,7 +42,7 @@ export function StatusStamp({ status, className = "" }: { status: QuestCard["sta
   return <span className={`stamp ${meta.color} ${className}`}>{meta.stamp}</span>;
 }
 
-export default function QuestFlyer({ q, compact = false, hideChain = false, preview = false }: { q: QuestCard; compact?: boolean; hideChain?: boolean; preview?: boolean }) {
+export default function QuestFlyer({ q, compact = false, preview = false }: { q: QuestCard; compact?: boolean; preview?: boolean }) {
   const cat = CATEGORY_META[q.category];
   const kind = KIND_META[q.kind] ?? KIND_META.other;
   const when = whenLabel(q);
@@ -74,14 +74,10 @@ export default function QuestFlyer({ q, compact = false, hideChain = false, prev
           {price && <span className="font-bold text-ink">{price}</span>}
         </div>
         {!compact && <p className="line-clamp-2 text-sm text-ink-soft">{q.excerpt}</p>}
-        {/* one link to the bigger picture: my roadmap step first, else the community chain */}
-        {q.for_step ? (
+        {/* Link a quest to the relevant step of the student's journey. */}
+        {q.for_step && (
           <span className="kicker w-fit max-w-full truncate rounded bg-mint-soft px-1.5 py-0.5 text-ink" title="Helps with a step of your journey">
             🗺️ {q.for_step.title}
-          </span>
-        ) : q.chain && !hideChain && (
-          <span className="kicker text-tomato">
-            {q.chain.emoji} {t("stop {pos}/{total}", { pos: q.chain.position, total: q.chain.total })} · {q.chain.title}
           </span>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
