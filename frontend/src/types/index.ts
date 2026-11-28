@@ -141,27 +141,28 @@ export interface Task {
   key: string;
   title: string;
   description: string;
+  /** English key (used for colours) */
   category: string;
+  /** category in the user's language */
+  category_label: string;
   emoji: string;
   status: TaskStatus;
+  /** before | arrival | first_month | settled */
+  phase: PhaseKey;
+  /** steps that come before this one (information, not a lock) */
+  after: { key: string; title: string; done: boolean }[];
   due_date: string | null;
   need: string | null;
   resources: ResourceBrief[];
   helpers: Helper[];
-  /** open quests that help with this step (my own first) */
-  quests: QuestCard[];
-  /** a tip card from students who already did it */
-  knowledge: KnowledgeBrief[];
-  /** the quest to post when stuck, pre-filled */
+  /** the forum question to ask when stuck, pre-filled */
   ask: StepAsk | null;
   link: { to: string; label: string } | null;
 }
 
 export interface StepAsk {
-  step: string;
-  category: QuestCategory;
-  mode: string;
-  kind: string;
+  /** a forum category: housing, administration, academic, internship, student_life */
+  category: string;
   title: string;
 }
 
@@ -179,8 +180,18 @@ export interface Progress {
   percent: number;
 }
 
+export type PhaseKey = "before" | "arrival" | "first_month" | "settled";
+
+export interface PhaseSummary {
+  key: PhaseKey;
+  total: number;
+  done: number;
+  status: "done" | "current" | "upcoming";
+}
+
 export interface Roadmap {
   progress: Progress;
+  phases: PhaseSummary[];
   tasks: Task[];
 }
 

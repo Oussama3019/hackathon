@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import QuestFlyer from "../../components/quests/QuestFlyer";
 import { useToast } from "../../components/ui";
 import { useAuth } from "../../lib/auth";
+import { t } from "../../lib/i18n";
 import { COLOR_BG, COLOR_SOFT } from "../../lib/meta";
 import { CATEGORY_META, CATEGORY_ORDER, KINDS_BY_CATEGORY, KIND_META } from "../../lib/quests";
 import { useApi } from "../../lib/useApi";
@@ -19,12 +20,13 @@ const REWARD_PREVIEW: Record<string, { xp: number; coins: number; who: string }>
   challenge: { xp: 50, coins: 15, who: "each verified contribution" },
 };
 
+/** `label` and `hint` are English keys, translated here. */
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <label className="block">
-      <span className="label">{label}</span>
+      <span className="label">{t(label)}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-ink-soft">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink-soft">{t(hint)}</span>}
     </label>
   );
 }
@@ -84,7 +86,7 @@ export default function NewQuest() {
   }
   const preview: QuestCard | null = category && user ? {
     id: 0, category, mode: (category === "social" ? "event" : category === "challenge" ? "challenge" : f.mode) as QuestCard["mode"],
-    kind: f.kind || "other", title: f.title || "Your quest title", excerpt: f.description, city: f.city, area: f.area,
+    kind: f.kind || "other", title: f.title || t("Your quest title"), excerpt: f.description, city: f.city, area: f.area,
     online: f.online, visibility: f.visibility as "public", status: "OPEN",
     start_at: category === "social" ? f.start_at || null : null,
     deadline: (category === "challenge" || category === "help_learn") ? f.deadline || null : f.available_until || null,
@@ -105,7 +107,7 @@ export default function NewQuest() {
     setError(null);
     try {
       const q = await api<QuestDetail>("/quests", { body: payload });
-      toast("Your quest is on the board!", "📌");
+      toast(t("Your quest is on the board!"), "📌");
       navigate(`/quests/${q.id}`);
     } catch (e: any) {
       setError(e.message);
@@ -120,18 +122,18 @@ export default function NewQuest() {
   return (
     <div className="mx-auto max-w-4xl">
       {fromStep ? (
-        <Link to="/home" className="btn btn-sm">← My journey</Link>
+        <Link to="/home" className="btn btn-sm">← {t("My journey")}</Link>
       ) : (
-        <Link to="/quests" className="btn btn-sm">← Quest board</Link>
+        <Link to="/quests" className="btn btn-sm">← {t("Quest board")}</Link>
       )}
-      <h1 className="mt-5 text-4xl font-extrabold">{fromStep ? "Ask the community" : "Post a quest"}</h1>
+      <h1 className="mt-5 text-4xl font-extrabold">{fromStep ? t("Ask the community") : t("Post a quest")}</h1>
       {fromStep && (
         <p className="mt-2 rounded-xl border-2 border-dashed border-mint bg-mint-soft/50 p-3 text-sm font-bold">
-          🗺️ For your step{stepTitle ? ` “${stepTitle}”` : ""}. When this quest is completed, the step is ticked on your journey.
+          🗺️ {stepTitle ? t("For your step “{step}”.", { step: stepTitle }) : t("For your step.")} {t("When this quest is completed, the step is ticked on your journey.")}
         </p>
       )}
 
-      <ol className="mt-5 flex flex-wrap gap-2" aria-label="Steps">
+      <ol className="mt-5 flex flex-wrap gap-2" aria-label={t("Steps")}>
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
@@ -140,7 +142,7 @@ export default function NewQuest() {
               onClick={() => setStep(i)}
               className={`chip px-3 py-1 text-sm ${i === step ? "bg-ink text-paper" : i < step ? "bg-mint" : "bg-white text-ink-soft"}`}
             >
-              {i + 1}. {s}
+              {i + 1}. {t(s)}
             </button>
           </li>
         ))}
@@ -159,7 +161,7 @@ export default function NewQuest() {
                 <div className="text-3xl">{m.emoji}</div>
                 <div className="mt-2 font-display text-xl font-extrabold">{m.label}</div>
                 <p className="mt-1 text-sm text-ink-soft">{m.blurb}</p>
-                <div className="mono mt-3 text-xs text-ink-soft">e.g. {m.examples.join(" · ")}</div>
+                <div className="mono mt-3 text-xs text-ink-soft">{t("e.g.")} {m.examples.join(" · ")}</div>
               </button>
             );
           })}
@@ -173,12 +175,12 @@ export default function NewQuest() {
             {(category === "find_exchange" || category === "help_learn") && (
               <div className="flex gap-2">
                 {[["request", category === "help_learn" ? "I need help" : "I'm looking for…"], ["offer", category === "help_learn" ? "I can help" : "I'm offering…"]].map(([v, l]) => (
-                  <button key={v} type="button" onClick={() => set("mode", v)} className={`btn flex-1 ${f.mode === v ? COLOR_BG[meta.color] : ""}`}>{l}</button>
+                  <button key={v} type="button" onClick={() => set("mode", v)} className={`btn flex-1 ${f.mode === v ? COLOR_BG[meta.color] : ""}`}>{t(l)}</button>
                 ))}
               </div>
             )}
             <div>
-              <span className="label">What is it about?</span>
+              <span className="label">{t("What is it about?")}</span>
               <div className="flex flex-wrap gap-2">
                 {KINDS_BY_CATEGORY[category].map((k) => (
                   <button key={k} type="button" onClick={() => set("kind", k)} className={`chip cursor-pointer px-3 py-1 text-sm ${f.kind === k ? COLOR_BG[meta.color] : "bg-white"}`}>
@@ -189,14 +191,14 @@ export default function NewQuest() {
             </div>
             <Field label="Title" hint="At least 6 characters.">
               <input className="input" value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={140}
-                placeholder={category === "find_exchange" ? "Looking for a room in Rennes from January" : category === "social" ? "Coffee near Sainte-Anne on Friday?" : category === "help_learn" ? "Can someone review my CV?" : "Build the student guide to Rennes"} />
+                placeholder={t(category === "find_exchange" ? "Looking for a room in Rennes from January" : category === "social" ? "Coffee near Sainte-Anne on Friday?" : category === "help_learn" ? "Can someone review my CV?" : "Build the student guide to Rennes")} />
             </Field>
             <Field label="Description" hint="At least 15 characters.">
-              <textarea className="input" rows={4} value={f.description} maxLength={3000} onChange={(e) => set("description", e.target.value)} placeholder="Give enough context for someone to say yes." />
+              <textarea className="input" rows={4} value={f.description} maxLength={3000} onChange={(e) => set("description", e.target.value)} placeholder={t("Give enough context for someone to say yes.")} />
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="City"><input className="input" value={f.city} onChange={(e) => set("city", e.target.value)} /></Field>
-              <Field label="Area (approximate)" hint="A neighbourhood, never your address."><input className="input" value={f.area} onChange={(e) => set("area", e.target.value)} placeholder="e.g. Villejean" /></Field>
+              <Field label="Area (approximate)" hint="A neighbourhood, never your address."><input className="input" value={f.area} onChange={(e) => set("area", e.target.value)} placeholder={t("e.g. Villejean")} /></Field>
             </div>
 
             {category === "find_exchange" && (
@@ -207,7 +209,7 @@ export default function NewQuest() {
                 ) : (
                   <Field label="Condition">
                     <select className="input" value={f.condition} onChange={(e) => set("condition", e.target.value)}>
-                      <option value="">—</option><option value="new">New</option><option value="good">Good</option><option value="fair">Fair</option>
+                      <option value="">—</option><option value="new">{t("New (condition)")}</option><option value="good">{t("Good")}</option><option value="fair">{t("Fair")}</option>
                     </select>
                   </Field>
                 )}
@@ -218,42 +220,42 @@ export default function NewQuest() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Date and time"><input className="input" type="datetime-local" value={f.start_at} onChange={(e) => set("start_at", e.target.value)} /></Field>
                 <Field label="Max participants"><input className="input" type="number" min={2} max={200} value={f.max_participants} onChange={(e) => set("max_participants", e.target.value)} /></Field>
-                <Field label="Level / requirements (optional)"><input className="input" value={f.level} onChange={(e) => set("level", e.target.value)} placeholder="Beginners welcome" /></Field>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" checked={f.online} onChange={(e) => set("online", e.target.checked)} /> Online</label>
+                <Field label="Level / requirements (optional)"><input className="input" value={f.level} onChange={(e) => set("level", e.target.value)} placeholder={t("Beginners welcome")} /></Field>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" checked={f.online} onChange={(e) => set("online", e.target.checked)} /> {t("Online")}</label>
               </div>
             )}
             {category === "help_learn" && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Deadline (optional)"><input className="input" type="date" value={f.deadline} onChange={(e) => set("deadline", e.target.value)} /></Field>
-                <Field label="Skills (comma separated)"><input className="input" value={f.skills} onChange={(e) => set("skills", e.target.value)} placeholder="CAF, French" /></Field>
-                <Field label="In return (optional)"><input className="input" value={f.exchange} onChange={(e) => set("exchange", e.target.value)} placeholder="I can help with Spanish" /></Field>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" checked={f.online} onChange={(e) => set("online", e.target.checked)} /> Can be done online</label>
+                <Field label="Skills (comma separated)"><input className="input" value={f.skills} onChange={(e) => set("skills", e.target.value)} placeholder={t("CAF, French")} /></Field>
+                <Field label="In return (optional)"><input className="input" value={f.exchange} onChange={(e) => set("exchange", e.target.value)} placeholder={t("I can help with Spanish")} /></Field>
+                <label className="flex items-center gap-2 self-end pb-2 text-sm font-bold"><input type="checkbox" checked={f.online} onChange={(e) => set("online", e.target.checked)} /> {t("Can be done online")}</label>
               </div>
             )}
             {category === "challenge" && (
               <div className="space-y-4">
                 <Field label="Main objective"><input className="input" value={f.objective} onChange={(e) => set("objective", e.target.value)} /></Field>
-                <Field label="Expected contributions (one per line)"><textarea className="input" rows={4} value={f.contributions} onChange={(e) => set("contributions", e.target.value)} placeholder={"Study spots\nCheap eats\nSports clubs"} /></Field>
+                <Field label="Expected contributions (one per line)"><textarea className="input" rows={4} value={f.contributions} onChange={(e) => set("contributions", e.target.value)} placeholder={t("Study spots\nCheap eats\nSports clubs")} /></Field>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Deadline"><input className="input" type="date" value={f.deadline} onChange={(e) => set("deadline", e.target.value)} /></Field>
-                  <Field label="Done when…"><input className="input" value={f.criteria} onChange={(e) => set("criteria", e.target.value)} placeholder="Every chapter is checked" /></Field>
+                  <Field label="Done when…"><input className="input" value={f.criteria} onChange={(e) => set("criteria", e.target.value)} placeholder={t("Every chapter is checked")} /></Field>
                 </div>
               </div>
             )}
             <div className="flex justify-between pt-2">
-              <button className="btn" onClick={() => setStep(0)}>← Category</button>
-              <button className="btn btn-ink" disabled={!detailsValid} onClick={() => setStep(2)}>Review quest →</button>
+              <button className="btn" onClick={() => setStep(0)}>← {t("Category")}</button>
+              <button className="btn btn-ink" disabled={!detailsValid} onClick={() => setStep(2)}>{t("Review quest →")}</button>
             </div>
           </div>
 
           <aside className="space-y-3">
-            <div className="kicker text-ink-soft">📘 students already wrote about this</div>
+            <div className="kicker text-ink-soft">📘 {t("students already wrote about this")}</div>
             {related.data?.length ? related.data.slice(0, 3).map((c) => (
               <Link key={c.id} to={`/knowledge/${c.id}`} target="_blank" className="card-flat block bg-lilac-soft p-3 hover:bg-lilac/40">
                 <div className="font-bold leading-snug">{c.title}</div>
                 <div className="mt-1 line-clamp-2 text-xs text-ink-soft">{c.summary}</div>
               </Link>
-            )) : <p className="text-sm text-ink-soft">No knowledge card yet for this topic. Yours could be the first!</p>}
+            )) : <p className="text-sm text-ink-soft">{t("No knowledge card yet for this topic. Yours could be the first!")}</p>}
           </aside>
         </div>
       )}
@@ -263,28 +265,28 @@ export default function NewQuest() {
           <div className="pt-3"><QuestFlyer q={preview} preview /></div>
           <div className="card space-y-5 p-6">
             <div>
-              <span className="label">Who can see it?</span>
+              <span className="label">{t("Who can see it?")}</span>
               <div className="flex flex-wrap gap-2">
-                {[["public", "🌍 Everyone"], ["city", `🏙️ Students in ${f.city || "my city"}`]].map(([v, l]) => (
+                {[["public", `🌍 ${t("Everyone")}`], ["city", `🏙️ ${t("Students in {city}", { city: f.city || t("my city") })}`]].map(([v, l]) => (
                   <button key={v} onClick={() => set("visibility", v)} aria-pressed={f.visibility === v} className={`btn ${f.visibility === v ? "btn-sun" : ""}`}>{l}</button>
                 ))}
               </div>
             </div>
             <Field label="Part of a quest chain? (optional)" hint="Add your quest as a stop of a bigger community journey.">
               <select className="input" value={f.chain_id} onChange={(e) => set("chain_id", e.target.value)}>
-                <option value="">No chain</option>
+                <option value="">{t("No chain")}</option>
                 {chains.data?.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.title}</option>)}
               </select>
             </Field>
             <div className="rounded-xl bg-sun-soft p-4">
-              <div className="mono text-lg font-bold">+{reward.xp} XP · +{reward.coins} 🪙 for {reward.who}</div>
+              <div className="mono text-lg font-bold">+{reward.xp} XP · +{reward.coins} 🪙 {t("for {who}", { who: t(reward.who) })}</div>
               <p className="mt-1 text-sm text-ink-soft">
-                XP is awarded for confirmed participation. Completed quests count towards people matching.
+                {t("XP is awarded for confirmed participation. Completed quests count towards people matching.")}
               </p>
             </div>
             <div className="flex justify-between">
-              <button className="btn" disabled={busy} onClick={() => setStep(1)}>Edit details</button>
-              <button className="btn btn-ink" onClick={publish} disabled={busy}>{busy ? "Posting…" : "Post quest"}</button>
+              <button className="btn" disabled={busy} onClick={() => setStep(1)}>{t("Edit details")}</button>
+              <button className="btn btn-ink" onClick={publish} disabled={busy}>{busy ? t("Posting…") : t("Post quest")}</button>
             </div>
           </div>
         </div>

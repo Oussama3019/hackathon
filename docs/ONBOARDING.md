@@ -152,8 +152,9 @@ accommodation*, Alex asks the community (a housing quest) → Sarah joins → Al
 ### Navigation
 
 Four places (`NAV_GROUPS` in `components/Layout.tsx`); groups with several pages get tabs under the header:
-**My journey** (home = the roadmap, no tabs) · **Quests** (Board, Chains, Knowledge) ·
-**People** (Who can help, Q&A forum) · **Explore** (Schools map, Guides, Contribute).
+**My journey** (home = the roadmap, no tabs) · **Explore** (Schools map, Guides, Contribute) ·
+**People** (Who can help, Q&A forum) · **Quests** (Board, Chains, Knowledge) — in the order of a student's life:
+settle in, explore, meet people, then join quests.
 Rewards open from the ⭐/🪙 pill and the inbox from 📬 in the header. `/roadmap` redirects to `/home`.
 
 The mobile bar has a central **Post** button. On desktop the same action appears in the header. See [Posting and quest XP](QUESTS.md#posting-and-quest-xp) for the publishing flow.
@@ -580,6 +581,29 @@ Colour helpers (`COLOR_BG`, `NEED_META`, `QUESTION_CATEGORIES`, `STATUS_LABEL`�
 Keep layouts working at phone width (375 px): the mobile bottom bar appears below the `lg` breakpoint.
 
 ---
+
+### Languages (FR / EN)
+
+The site is in French and English (switch in the header and on the landing page; the choice is remembered,
+French browsers start in French).
+
+- **Frontend:** every visible string goes through `t("English text")` from `src/lib/i18n.tsx`; the English text
+  is the key and `src/lib/fr.ts` holds the French. Placeholders: `t("{n} steps left", { n })`; plurals:
+  `plural(n, "{n} step", "{n} steps")`; dates: `toLocaleDateString(dateLocale(), …)`. Label tables
+  (`lib/meta.ts`, `lib/quests.ts`) use getters, so `NEED_META.housing.label` is already translated.
+  A missing French entry falls back to English; in development, `window.__missingFr` lists them.
+- **Backend:** the browser sends `X-Lang`. Texts the API writes itself are bilingual in `app/i18n.py`: roadmap
+  steps (`TASKS_FR`), categories, matching reasons (`REASONS`), demo blurbs. Routes take
+  `lang: str = Depends(get_lang)`; deep helpers use `i18n.current_lang()` (set per request by a middleware).
+- Content written by students (quests, forum, bios) and the long guides are shown as written.
+
+### The roadmap, A to Z
+
+`services/phases.py` puts every step in one of four phases — **A** *Before you leave*, **B** *Arrival week*,
+**C** *First month*, **D** *Settled in* — and lists prerequisites (`AFTER`: e.g. the CAF comes after housing and
+the bank). `GET /api/roadmap` returns `phases` (counts, `done` / `current` / `upcoming`) and, per step, `phase`
+and `after`. The journey page draws them as a timeline; the current phase is open on its next step, and a last
+stage **E** *Explore & join in* leads to Explore and Quests.
 
 ## 10. Demo data
 

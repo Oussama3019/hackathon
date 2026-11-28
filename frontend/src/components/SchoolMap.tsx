@@ -3,6 +3,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { Link } from "react-router-dom";
+import { t } from "../lib/i18n";
 import type { School } from "../types";
 
 export const RENNES: [number, number] = [48.1, -1.68];
@@ -64,7 +65,7 @@ export default function SchoolMap({
                 <div className="font-display text-base font-extrabold">{s.short_name}</div>
                 <div className="text-xs text-ink-soft">{s.city}, {s.country}</div>
                 <Link to={`/schools/${s.id}`} className="mt-2 inline-block font-bold text-ink underline">
-                  Open school page →
+                  {t("Open school page →")}
                 </Link>
               </div>
             </Popup>

@@ -1,3 +1,5 @@
+import { getLang, t } from "../lib/i18n";
+
 const TOKEN_KEY = "gs_token";
 
 export function getToken(): string | null {
@@ -37,7 +39,8 @@ function readError(data: any, fallback: string): string {
 }
 
 export async function api<T = any>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  // X-Lang: the backend answers in this language (roadmap steps, need names, matching reasons)
+  const headers: Record<string, string> = { "X-Lang": getLang() };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
@@ -50,7 +53,7 @@ export async function api<T = any>(path: string, options: { method?: string; bod
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     if (res.status === 401) window.dispatchEvent(new Event("gs:unauthorized"));
-    throw new ApiError(res.status, readError(data, `Request failed (${res.status})`));
+    throw new ApiError(res.status, readError(data, t("Request failed ({status})", { status: res.status })));
   }
   return data as T;
 }

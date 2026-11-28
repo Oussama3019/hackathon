@@ -186,3 +186,45 @@ def test_startup_loads_sql_demo_once(tmp_path, monkeypatch):
             assert db.scalars(admission_query).one().status == "todo"
     finally:
         engine.dispose()
+
+
+def test_roadmap_runs_from_a_to_z_in_phases(client):
+    alex = login(client, "alex")
+    data = client.get("/api/roadmap", headers=alex).json()
+    order = ["before", "arrival", "first_month", "settled"]
+    keys = [p["key"] for p in data["phases"]]
+    assert keys == sorted(keys, key=order.index)  # phases come in order
+    assert [t["phase"] for t in data["tasks"]] == sorted((t["phase"] for t in data["tasks"]), key=order.index)
+    assert data["phases"][0]["key"] == "before" and data["phases"][0]["status"] == "current"
+    caf = next(t for t in data["tasks"] if t["key"] == "apply_caf")
+    assert {a["key"] for a in caf["after"]} == {"find_accommodation", "bank_account"}
+
+    fr = client.get("/api/roadmap", headers={**alex, "X-Lang": "fr"}).json()
+    caf_fr = next(t for t in fr["tasks"] if t["key"] == "apply_caf")
+    assert caf_fr["title"] == "Demander l’aide au logement (CAF)" and caf_fr["category_label"] == "Argent"
+    assert caf_fr["category"] == "Money"  # the key stays English
+
+
+def test_matching_reasons_and_demo_blurbs_follow_the_language(client):
+    alex = login(client, "alex")
+    en = client.get("/api/recommendations?need=housing", headers=alex).json()["results"][0]
+    fr = client.get("/api/recommendations?need=housing", headers={**alex, "X-Lang": "fr"}).json()["results"][0]
+    assert en["profile"]["id"] == fr["profile"]["id"]
+    assert "Lives in Rennes." in en["reasons"] and "Vit à Rennes." in fr["reasons"]
+    blurbs = client.get("/api/auth/demo-accounts", headers={"X-Lang": "fr"}).json()["accounts"]
+    assert blurbs[0]["blurb"].startswith("Futur étudiant")
+    # an unknown language falls back to English
+    assert client.get("/api/auth/demo-accounts", headers={"X-Lang": "de"}).json()["accounts"][0]["blurb"].startswith("Incoming")
+
+
+def test_quest_pages_name_the_roadmap_step_in_the_request_language(client):
+    from app.i18n import TASKS_FR
+
+    mateo = login(client, "mateo")
+    board = client.get("/api/quests", headers=mateo).json()["quests"]
+    labelled = next(q for q in board if q.get("for_step"))  # a quest that helps with one of Mateo's steps
+    key = labelled["for_step"]["key"]
+    fr_board = client.get("/api/quests", headers={**mateo, "X-Lang": "fr"}).json()["quests"]
+    assert next(q for q in fr_board if q["id"] == labelled["id"])["for_step"]["title"] == TASKS_FR[key][0]
+    fr_page = client.get(f"/api/quests/{labelled['id']}", headers={**mateo, "X-Lang": "fr"}).json()
+    assert fr_page["roadmap_step"]["title"] == TASKS_FR[key][0]

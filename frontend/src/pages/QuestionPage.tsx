@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Avatar, Chip, ErrorBox, Loading, useToast } from "../components/ui";
 import { useAuth } from "../lib/auth";
+import { plural, t } from "../lib/i18n";
 import { QUESTION_CATEGORIES, timeAgo } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { Question } from "../types";
@@ -39,7 +40,7 @@ export default function QuestionPage() {
       setData(await api<Question>(`/questions/${q.id}/answers`, { body: { body, source_url: source || null } }));
       setBody("");
       setSource("");
-      toast("Answer posted — thanks for helping!", "💛");
+      toast(t("Answer posted — thanks for helping!"), "💛");
     } catch (err: any) {
       setFormError(err.message);
     } finally {
@@ -49,12 +50,12 @@ export default function QuestionPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <Link to="/community" className="btn btn-sm">← Community</Link>
+      <Link to="/community" className="btn btn-sm">← {t("Community")}</Link>
 
       <article className="card p-6 sm:p-8">
         <div className="flex flex-wrap gap-2">
           <Chip color={cat?.color}>{cat?.emoji} {cat?.label}</Chip>
-          {q.status === "SOLVED" ? <Chip color="mint">✅ Solved</Chip> : <Chip>❓ Unsolved</Chip>}
+          {q.status === "SOLVED" ? <Chip color="mint">✅ {t("Solved")}</Chip> : <Chip>❓ {t("Unsolved")}</Chip>}
           {q.school && <Link to={`/schools/${q.school.id}`} className="chip bg-lilac-soft">{q.school.emoji} {q.school.short_name}</Link>}
           {q.city && <Chip>📍 {q.city}</Chip>}
         </div>
@@ -62,21 +63,21 @@ export default function QuestionPage() {
         <p className="mt-4 whitespace-pre-line text-lg">{q.body}</p>
         <div className="mt-5 flex items-center gap-2 text-sm text-ink-soft">
           <Avatar profile={q.author} size="sm" />
-          <Link to={`/profile/${q.author.id}`} className="font-bold text-ink hover:underline">{q.author.full_name}</Link> · asked {timeAgo(q.created_at)}
+          <Link to={`/profile/${q.author.id}`} className="font-bold text-ink hover:underline">{q.author.full_name}</Link> · {t("asked {when}", { when: timeAgo(q.created_at) })}
         </div>
       </article>
 
       {q.category === "administration" && (
         <p className="card-flat bg-sky-soft p-3 text-sm">
-          📌 Administrative rules change. An accepted answer means it helped the author — always double-check on the official websites
-          (see <Link to="/resources" className="font-bold underline">Resources</Link>).
+          📌 {t("Administrative rules change. An accepted answer means it helped the author — always double-check on the official websites")}
+          (<Link to="/resources" className="font-bold underline">{t("Guides")}</Link>).
         </p>
       )}
 
       <section>
-        <h2 className="mb-4 text-2xl font-extrabold">{q.answers.length} answer{q.answers.length !== 1 && "s"}</h2>
+        <h2 className="mb-4 text-2xl font-extrabold">{plural(q.answers.length, "{n} answer", "{n} answers")}</h2>
         {q.is_mine && q.status === "UNSOLVED" && q.answers.length > 0 && (
-          <p className="hand mb-3 text-2xl text-tomato">it's your question: mark the answer that solved it ↓</p>
+          <p className="hand mb-3 text-2xl text-tomato">{t("it's your question: mark the answer that solved it ↓")}</p>
         )}
         <div className="space-y-4">
           {q.answers.map((a) => (
@@ -86,27 +87,27 @@ export default function QuestionPage() {
                   onClick={() => act(`/answers/${a.id}/vote`)}
                   disabled={!user || a.author.id === user?.id}
                   className={`grid h-10 w-10 place-items-center rounded-xl border-2 border-ink text-lg shadow-pop-sm transition active:translate-y-0.5 disabled:opacity-40 ${a.voted_by_me ? "bg-sun" : "bg-white"}`}
-                  aria-label={a.voted_by_me ? "Remove upvote" : "Upvote"}
-                  title={a.author.id === user?.id ? "You can't vote for your own answer" : "Useful answer"}
+                  aria-label={a.voted_by_me ? t("Remove upvote") : t("Upvote")}
+                  title={a.author.id === user?.id ? t("You can't vote for your own answer") : t("Useful answer")}
                 >
                   ▲
                 </button>
                 <span className="font-display text-lg font-extrabold">{a.votes}</span>
               </div>
               <div className="min-w-0 flex-1">
-                {a.accepted && <div className="hand mb-1 text-2xl text-ink">✅ accepted by the author</div>}
+                {a.accepted && <div className="hand mb-1 text-2xl text-ink">✅ {t("accepted by the author")}</div>}
                 <p className="whitespace-pre-line">{a.body}</p>
                 {a.source_url && (
                   <a href={a.source_url} target="_blank" rel="noreferrer noopener" className="mt-2 inline-block text-sm font-bold underline">
-                    🔗 Source: {new URL(a.source_url).hostname}
+                    🔗 {t("Source:")} {new URL(a.source_url).hostname}
                   </a>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
                   <Avatar profile={a.author} size="sm" />
                   <Link to={`/profile/${a.author.id}`} className="font-bold text-ink hover:underline">{a.author.full_name}</Link>· {timeAgo(a.created_at)}
                   {q.is_mine && (
-                    <button className={`btn btn-sm ml-auto ${a.accepted ? "" : "btn-mint"}`} onClick={() => act(`/questions/${q.id}/accept/${a.id}`, a.accepted ? "Unmarked" : "Marked as solved!")}>
-                      {a.accepted ? "Undo accept" : "✔ Accept this answer"}
+                    <button className={`btn btn-sm ml-auto ${a.accepted ? "" : "btn-mint"}`} onClick={() => act(`/questions/${q.id}/accept/${a.id}`, a.accepted ? t("Unmarked") : t("Marked as solved!"))}>
+                      {a.accepted ? t("Undo accept") : `✔ ${t("Accept this answer")}`}
                     </button>
                   )}
                 </div>
@@ -118,12 +119,12 @@ export default function QuestionPage() {
 
       {user && (
         <form onSubmit={submit} className="card space-y-3 p-6">
-          <h2 className="text-xl font-extrabold">✍️ Your answer</h2>
-          <textarea className="input min-h-32" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Share what worked for you…" minLength={10} required aria-label="Your answer" />
-          <input className="input" type="url" value={source} onChange={(e) => setSource(e.target.value)} placeholder="Official source (optional), https://…" aria-label="Source URL" />
+          <h2 className="text-xl font-extrabold">✍️ {t("Your answer")}</h2>
+          <textarea className="input min-h-32" value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Share what worked for you…")} minLength={10} required aria-label={t("Your answer")} />
+          <input className="input" type="url" value={source} onChange={(e) => setSource(e.target.value)} placeholder={t("Official source (optional), https://…")} aria-label={t("Source URL")} />
           {formError && <p className="text-sm font-bold text-tomato">{formError}</p>}
           <div className="flex justify-end">
-            <button className="btn btn-ink" disabled={busy}>{busy ? "Posting…" : "Post answer"}</button>
+            <button className="btn btn-ink" disabled={busy}>{busy ? t("Posting…") : t("Post answer")}</button>
           </div>
         </form>
       )}

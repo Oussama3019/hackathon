@@ -3,15 +3,17 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, setToken } from "../api/client";
 import { APP_NAME } from "../config";
 import { useAuth } from "../lib/auth";
+import { LangSwitch, t } from "../lib/i18n";
 import type { ProfileCard, Wallet } from "../types";
 import ErrorBoundary from "./ErrorBoundary";
 import { Logo, RennesSkyline } from "./Illustrations";
 import RewardBurst from "./quests/RewardBurst";
 import { Avatar } from "./ui";
 
+// Labels below are English keys, rendered with t() (see lib/i18n.tsx).
 /**
- * Four places. The journey (roadmap) is home; quests, people and schools all feed into its steps.
- * Rewards live behind the coins pill and the inbox behind 📬, so they need no tab of their own.
+ * Four places, in the order of a student's life: settle in (my journey), explore (schools, city, guides),
+ * meet people, then — once settled — quests. Rewards live behind the coins pill and the inbox behind 📬.
  */
 export const NAV_GROUPS = [
   {
@@ -24,16 +26,16 @@ export const NAV_GROUPS = [
     tabs: [],
   },
   {
-    key: "quests",
-    label: "Quests",
-    short: "Quests",
-    emoji: "📌",
-    to: "/quests",
-    match: ["/quests", "/chains", "/knowledge"],
+    key: "explore",
+    label: "Explore",
+    short: "Explore",
+    emoji: "🧭",
+    to: "/explore",
+    match: ["/explore", "/schools", "/resources", "/contribute"],
     tabs: [
-      { to: "/quests", label: "Quest board", short: "Board" },
-      { to: "/chains", label: "Quest chains", short: "Chains" },
-      { to: "/knowledge", label: "Knowledge" },
+      { to: "/explore", label: "Schools map", short: "Map" },
+      { to: "/resources", label: "Guides" },
+      { to: "/contribute", label: "Contribute" },
     ],
   },
   {
@@ -49,25 +51,20 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    key: "explore",
-    label: "Explore",
-    short: "Explore",
-    emoji: "🧭",
-    to: "/explore",
-    match: ["/explore", "/schools", "/resources", "/contribute"],
+    key: "quests",
+    label: "Quests",
+    short: "Quests",
+    emoji: "📌",
+    to: "/quests",
+    match: ["/quests", "/chains", "/knowledge"],
     tabs: [
-      { to: "/explore", label: "Schools map", short: "Map" },
-      { to: "/resources", label: "Guides" },
-      { to: "/contribute", label: "Contribute" },
+      { to: "/quests", label: "Quest board", short: "Board" },
+      { to: "/chains", label: "Quest chains", short: "Chains" },
+      { to: "/knowledge", label: "Knowledge" },
     ],
   },
 ];
 
-const mobileDestinations = [
-  ...NAV_GROUPS.slice(0, 2),
-  { key: "post", label: "Post", to: "/quests/new", emoji: "+" },
-  ...NAV_GROUPS.slice(2),
-];
 
 function groupFor(path: string) {
   return NAV_GROUPS.find((g) => g.match.some((m) => path === m || path.startsWith(m + "/")));
@@ -115,19 +112,19 @@ function DemoSwitcher() {
             <button
               key={a.email}
               onClick={() => switchTo(a.email)}
-              title={`Switch to ${a.profile.full_name}`}
+              title={t("Switch to {name}", { name: a.profile.full_name })}
               className={`rounded-full ${a.email === user.email ? "ring-4 ring-ink/30" : "opacity-80 hover:opacity-100"}`}
             >
               <Avatar profile={a.profile} size="sm" />
             </button>
           ))}
-          <button className="ml-1 text-sm font-bold" onClick={() => setOpen(false)} aria-label="Close switcher">
+          <button className="ml-1 text-sm font-bold" onClick={() => setOpen(false)} aria-label={t("Close switcher")}>
             ✕
           </button>
         </div>
       ) : (
-        <button className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-sun-soft" onClick={() => setOpen(true)} title="Switch demo account">
-          Switch demo account
+        <button className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-sun-soft" onClick={() => setOpen(true)} title={t("Switch demo account")}>
+          {t("Switch demo account")}
         </button>
       )}
     </div>
@@ -151,12 +148,12 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-[500] border-b-2 border-ink bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-          <Link to="/home" aria-label="Home" className="flex shrink-0 items-center gap-2">
+          <Link to="/home" aria-label={t("Home")} className="flex shrink-0 items-center gap-2">
             <Logo className="h-9 w-9 transition-transform hover:rotate-12" />
             <span className="hidden font-display text-xl font-extrabold sm:inline">{APP_NAME}</span>
           </Link>
 
-          <nav className="ml-3 hidden items-center gap-1 lg:flex" aria-label="Main">
+          <nav className="ml-3 hidden items-center gap-1 lg:flex" aria-label={t("Main")}>
             {NAV_GROUPS.map((g) => {
               const active = group?.key === g.key;
               return (
@@ -169,26 +166,26 @@ export default function Layout() {
                   }`}
                 >
                   <span className="mr-1.5">{g.emoji}</span>
-                  {g.label}
+                  {t(g.label)}
                 </Link>
               );
             })}
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden lg:block"><Link to="/quests/new" className="btn btn-sun">＋ Post a quest</Link></div>
+            <LangSwitch />
             {wallet && user?.role !== "admin" && (
               <Link
                 to="/rewards"
                 className="mono flex items-center gap-2 whitespace-nowrap rounded-full border-2 border-ink bg-white px-3 py-1 text-xs font-bold shadow-pop-sm"
-                title={`Level ${wallet.level.level} · ${wallet.level.xp} XP · ${wallet.coins} Campus Coins`}
+                title={t("Level {level} · {xp} XP · {coins} Campus Coins", { level: wallet.level.level, xp: wallet.level.xp, coins: wallet.coins })}
               >
-                <span>⭐ Lv{wallet.level.level}</span>
+                <span>⭐ {t("Lv")}{wallet.level.level}</span>
                 <span className="text-ink/30">|</span>
                 <span>🪙 {wallet.coins}</span>
               </Link>
             )}
-            <Link to="/inbox" className="btn btn-sm relative" aria-label="Inbox">
+            <Link to="/inbox" className="btn btn-sm relative" aria-label={t("Inbox")}>
               📬
               {inbox > 0 && (
                 <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full border-2 border-ink bg-tomato px-1 text-[11px] font-extrabold">
@@ -205,7 +202,7 @@ export default function Layout() {
                   menuButton.current?.focus();
                 }
               }}>
-                <button ref={menuButton} onClick={() => setMenu((m) => !m)} className="flex items-center rounded-full" aria-label="Account menu" aria-expanded={menu}>
+                <button ref={menuButton} onClick={() => setMenu((m) => !m)} className="flex items-center rounded-full" aria-label={t("Account menu")} aria-expanded={menu}>
                   <Avatar profile={user} size="sm" />
                 </button>
                 {menu && (
@@ -214,12 +211,12 @@ export default function Layout() {
                       <div className="font-bold">{user.full_name}</div>
                       <div className="text-xs text-ink-soft">{user.email}</div>
                     </div>
-                    <MenuLink to={`/profile/${user.id}`}>🪪 My profile</MenuLink>
-                    <MenuLink to="/profile/edit">✏️ Edit my situation</MenuLink>
-                    <MenuLink to="/rewards">🪙 Rewards & progress</MenuLink>
-                    {user.role === "admin" && <MenuLink to="/admin">🛡️ Moderation</MenuLink>}
+                    <MenuLink to={`/profile/${user.id}`}>🪪 {t("My profile")}</MenuLink>
+                    <MenuLink to="/profile/edit">✏️ {t("Edit my situation")}</MenuLink>
+                    <MenuLink to="/rewards">🪙 {t("Rewards & progress")}</MenuLink>
+                    {user.role === "admin" && <MenuLink to="/admin">🛡️ {t("Moderation")}</MenuLink>}
                     <DemoSwitcher />
-                    <MenuLink to="/support">💛 Support us</MenuLink>
+                    <MenuLink to="/support">💛 {t("Support us")}</MenuLink>
                     <button
                       className="w-full rounded-xl px-3 py-2 text-left text-sm font-bold hover:bg-tomato-soft"
                       onClick={async () => {
@@ -227,7 +224,7 @@ export default function Layout() {
                         navigate("/");
                       }}
                     >
-                      👋 Log out
+                      👋 {t("Log out")}
                     </button>
                   </div>
                 )}
@@ -236,25 +233,25 @@ export default function Layout() {
           </div>
         </div>
 
-        {group && group.tabs.length > 1 && location.pathname !== "/quests/new" && (
+        {group && group.tabs.length > 1 && (
           <div className="border-t border-ink/15 bg-paper">
-            <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4" aria-label={`${group.label} sections`}>
-              {group.tabs.map((t) => {
+            <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4" aria-label={t("{group} sections", { group: t(group.label) })}>
+              {group.tabs.map((tab) => {
                 const active =
-                  location.pathname === t.to ||
-                  location.pathname.startsWith(t.to + "/") ||
-                  (t.to === "/explore" && location.pathname.startsWith("/schools"));
+                  location.pathname === tab.to ||
+                  location.pathname.startsWith(tab.to + "/") ||
+                  (tab.to === "/explore" && location.pathname.startsWith("/schools"));
                 return (
                   <Link
-                    key={t.to}
-                    to={t.to}
+                    key={tab.to}
+                    to={tab.to}
                     aria-current={active ? "page" : undefined}
                     className={`whitespace-nowrap border-b-[3px] px-2.5 py-2 text-sm font-bold transition sm:px-3 ${
                       active ? "border-tomato text-ink" : "border-transparent text-ink-soft hover:text-ink"
                     }`}
                   >
-                    <span className="sm:hidden">{"short" in t ? t.short : t.label}</span>
-                    <span className="hidden sm:inline">{t.label}</span>
+                    <span className="sm:hidden">{t(("short" in tab && tab.short) || tab.label)}</span>
+                    <span className="hidden sm:inline">{t(tab.label)}</span>
                   </Link>
                 );
               })}
@@ -273,25 +270,23 @@ export default function Layout() {
         <div className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-4 pt-6">
           <div className="pb-6 text-sm text-ink-soft">
             <div className="font-display text-lg font-extrabold text-ink">{APP_NAME}</div>
-            Your journey helps someone else's journey · Hackathon prototype · All students and partners are fictional ·{" "}
+            {t("Your journey helps someone else's journey · Hackathon prototype · All students and partners are fictional ·")}{" "}
             <Link to="/support" className="font-bold underline">
-              Support us
+              {t("Support us")}
             </Link>
           </div>
           <RennesSkyline className="h-20 w-auto shrink-0" />
         </div>
       </footer>
 
-      <nav className="fixed inset-x-0 bottom-0 z-[500] grid grid-cols-5 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
-        {mobileDestinations.map((item) => {
-          const composing = location.pathname === "/quests/new";
-          const active = composing ? item.key === "post" : group?.key === item.key;
+      <nav className="fixed inset-x-0 bottom-0 z-[500] grid grid-cols-4 border-t-2 border-ink bg-paper pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label={t("Main")}>
+        {NAV_GROUPS.map((item) => {
+          const active = group?.key === item.key;
           return (
-            <Link key={item.key} to={item.to} aria-current={active ? "location" : undefined}
-              aria-label={item.key === "post" ? "Post a quest" : item.label}
+            <Link key={item.key} to={item.to} aria-current={active ? "location" : undefined} aria-label={t(item.label)}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold ${active ? "bg-sun-soft" : ""}`}>
-              <span aria-hidden className={item.key === "post" ? "rounded-full border-2 border-ink bg-sun px-2 text-xl leading-none" : "text-xl leading-none"}>{item.emoji}</span>
-              {"short" in item ? item.short : item.label}
+              <span aria-hidden className="text-xl leading-none">{item.emoji}</span>
+              {t(item.short)}
             </Link>
           );
         })}

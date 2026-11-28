@@ -15,11 +15,11 @@ def needs(me: Profile):
     }
 
 
-def recommendations(need: str | None, db: Session, me: Profile):
+def recommendations(need: str | None, db: Session, me: Profile, lang: str = "en"):
     need = need or matching.primary_need(me)
     if need not in matching.NEEDS:
         raise ServiceError(422, "Unknown need.")
-    results = matching.recommend(db, me, need)
+    results = matching.recommend(db, me, need, lang=lang)
     return {
         "need": need,
         "results": [

@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useParams } 
 import Layout from "./components/Layout";
 import { Loading, ToastProvider } from "./components/ui";
 import { AuthProvider, useAuth } from "./lib/auth";
+import { t } from "./lib/i18n";
 import Admin from "./pages/Admin";
 import Community from "./pages/Community";
 import Contribute from "./pages/Contribute";
@@ -49,9 +50,9 @@ function NotFound() {
   return (
     <div className="py-20 text-center">
       <div className="text-6xl">🧭</div>
-      <h1 className="mt-4 text-4xl font-extrabold">Lost in Rennes?</h1>
-      <p className="mt-2 text-ink-soft">This page doesn't exist.</p>
-      <Link to="/home" className="btn btn-sun mt-6">Back home</Link>
+      <h1 className="mt-4 text-4xl font-extrabold">{t("Lost in Rennes?")}</h1>
+      <p className="mt-2 text-ink-soft">{t("This page doesn't exist.")}</p>
+      <Link to="/home" className="btn btn-sun mt-6">{t("Back home")}</Link>
     </div>
   );
 }

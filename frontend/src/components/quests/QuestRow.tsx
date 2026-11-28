@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { t } from "../../lib/i18n";
 import { COLOR_SOFT } from "../../lib/meta";
 import { CATEGORY_META, KIND_META, modeLabel, whenLabel } from "../../lib/quests";
 import type { QuestCard } from "../../types";
@@ -9,7 +10,7 @@ export default function QuestRow({ q }: { q: QuestCard }) {
   const kind = KIND_META[q.kind] ?? KIND_META.other;
   const when = whenLabel(q);
   const badge =
-    q.my_role === "creator" ? "yours" : q.my_role === "participant" ? "joined" : q.my_role === "waitlisted" ? "waiting" : null;
+    q.my_role === "creator" ? t("yours") : q.my_role === "participant" ? t("joined") : q.my_role === "waitlisted" ? t("waiting") : null;
   return (
     <Link
       to={`/quests/${q.id}`}

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { t } from "../lib/i18n";
 import { Link } from "react-router-dom";
 import { COLOR_BG } from "../lib/meta";
 import type { Color, ProfileCard } from "../types";
@@ -86,7 +87,7 @@ export function ScoreSticker({ percent }: { percent: number }) {
   return (
     <span
       className={`${color} mono shrink-0 rounded-full border-2 border-ink px-2.5 py-0.5 text-sm font-bold`}
-      title="Illustrative relevance score — not a probability"
+      title={t("Illustrative relevance score — not a probability")}
     >
       {percent}%
     </span>
@@ -94,11 +95,11 @@ export function ScoreSticker({ percent }: { percent: number }) {
 }
 
 /* ---------------------------------------------------------------- States */
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-3 py-16 text-ink-soft">
       <span className="inline-block animate-spin text-2xl">🌀</span>
-      <span className="hand text-2xl">{label}</span>
+      <span className="hand text-2xl">{label ?? t("Loading…")}</span>
     </div>
   );
 }
@@ -110,7 +111,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
       <span className="flex-1 font-medium">{message}</span>
       {onRetry && (
         <button className="btn btn-sm" onClick={onRetry}>
-          Try again
+          {t("Try again")}
         </button>
       )}
     </div>
@@ -175,7 +176,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-2xl font-extrabold">{title}</h2>
-          <button className="btn btn-sm" onClick={onClose} aria-label="Close">
+          <button className="btn btn-sm" onClick={onClose} aria-label={t("Close")}>
             ✕
           </button>
         </div>

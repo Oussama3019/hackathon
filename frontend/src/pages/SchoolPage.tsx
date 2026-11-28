@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import SchoolMap from "../components/SchoolMap";
 import { Avatar, Chip, Empty, ErrorBox, Loading } from "../components/ui";
+import { plural, t } from "../lib/i18n";
 import { QUESTION_CATEGORIES, SCHOOL_TYPES } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { ProfileCard, Programme, QuestionBrief, School } from "../types";
@@ -27,7 +28,7 @@ export default function SchoolPage() {
 
   return (
     <div className="space-y-10">
-      <Link to="/explore" className="btn btn-sm">← Explore</Link>
+      <Link to="/explore" className="btn btn-sm">← {t("Explore")}</Link>
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="card p-6 sm:p-8">
           <div className="flex items-start gap-4">
@@ -47,7 +48,7 @@ export default function SchoolPage() {
           </div>
           {s.website && (
             <a href={s.website} target="_blank" rel="noreferrer noopener" className="btn btn-sm mt-5">
-              🔗 Official website
+              🔗 {t("Official website")}
             </a>
           )}
         </div>
@@ -55,7 +56,7 @@ export default function SchoolPage() {
       </section>
 
       <section>
-        <h2 className="mb-4 text-2xl font-extrabold">📘 Programmes</h2>
+        <h2 className="mb-4 text-2xl font-extrabold">📘 {t("Programmes")}</h2>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {s.programmes.map((p) => (
             <div key={p.id} className="card-flat flex items-center justify-between gap-3 p-4">
@@ -67,15 +68,15 @@ export default function SchoolPage() {
             </div>
           ))}
         </div>
-        <p className="mt-2 text-xs text-ink-soft">Programme names are simplified for the demo — always check the official website.</p>
+        <p className="mt-2 text-xs text-ink-soft">{t("Programme names are simplified for the demo — always check the official website.")}</p>
       </section>
 
       <section>
-        <h2 className="mb-4 text-2xl font-extrabold">🧑‍🎓 Students linked to {s.short_name}</h2>
+        <h2 className="mb-4 text-2xl font-extrabold">🧑‍🎓 {t("Students linked to {school}", { school: s.short_name })}</h2>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {GROUPS.map(([key, label, cls]) => (
             <div key={key} className={`card-flat p-4 ${cls}`}>
-              <h3 className="mb-3 font-extrabold">{label} <span className="text-ink-soft">({s.students[key].length})</span></h3>
+              <h3 className="mb-3 font-extrabold">{t(label)} <span className="text-ink-soft">({s.students[key].length})</span></h3>
               <ul className="space-y-2">
                 {s.students[key].map((p) => (
                   <li key={p.id}>
@@ -88,7 +89,7 @@ export default function SchoolPage() {
                     </Link>
                   </li>
                 ))}
-                {s.students[key].length === 0 && <li className="text-sm text-ink-soft">Nobody yet.</li>}
+                {s.students[key].length === 0 && <li className="text-sm text-ink-soft">{t("Nobody yet.")}</li>}
               </ul>
             </div>
           ))}
@@ -97,11 +98,11 @@ export default function SchoolPage() {
 
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-2xl font-extrabold">💬 Questions about {s.short_name}</h2>
-          <Link to={`/community?ask=1&school=${s.id}`} className="btn btn-sm btn-sun">Ask about this school</Link>
+          <h2 className="text-2xl font-extrabold">💬 {t("Questions about {school}", { school: s.short_name })}</h2>
+          <Link to={`/community?ask=1&school=${s.id}`} className="btn btn-sm btn-sun">{t("Ask about this school")}</Link>
         </div>
         {s.questions.length === 0 ? (
-          <Empty emoji="🤔" title="No questions yet">Be the first to ask!</Empty>
+          <Empty emoji="🤔" title={t("No questions yet")}>{t("Be the first to ask!")}</Empty>
         ) : (
           <ul className="space-y-2">
             {s.questions.map((q) => (
@@ -109,7 +110,7 @@ export default function SchoolPage() {
                 <Link to={`/community/${q.id}`} className="card-flat flex items-center gap-3 p-3 hover:bg-sun-soft">
                   <span className="text-xl">{QUESTION_CATEGORIES[q.category]?.emoji}</span>
                   <span className="flex-1 font-bold">{q.title}</span>
-                  <Chip color={q.status === "SOLVED" ? "mint" : undefined}>{q.status === "SOLVED" ? "solved" : `${q.answer_count} answers`}</Chip>
+                  <Chip color={q.status === "SOLVED" ? "mint" : undefined}>{q.status === "SOLVED" ? t("solved") : plural(q.answer_count, "{n} answer", "{n} answers")}</Chip>
                 </Link>
               </li>
             ))}

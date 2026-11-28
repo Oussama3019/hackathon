@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
+from .. import i18n
 from ..dao import profiles, questions, quests
 from ..models import Profile
 
@@ -59,25 +60,25 @@ def relevant_city(p: Profile) -> str:
     return p.city_current
 
 
-def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int) -> dict[str, Signal]:
+def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int,
+             lang: str = "en") -> dict[str, Signal]:
     s: dict[str, Signal] = {}
-    label = NEEDS[need]["label"].lower()
 
     city_u = relevant_city(u)
     if city_u and v.city_current and v.city_current.lower() == city_u.lower():
-        s["same_city"] = Signal(1.0, f"Lives in {v.city_current}.")
+        s["same_city"] = Signal(1.0, i18n.reason("same_city", lang, city=v.city_current))
 
     shared = set(_schools(u, "CURRENT", "TARGET")) & set(_schools(v, "CURRENT", "PAST"))
     if shared:
         names = ", ".join(_schools(v, "CURRENT", "PAST")[i] for i in shared)
-        s["same_school"] = Signal(1.0, f"Same school: {names}.")
+        s["same_school"] = Signal(1.0, i18n.reason("same_school", lang, names=names))
 
     targets = _schools(u, "TARGET")
     v_attended = _schools(v, "CURRENT", "PAST")
     hit = set(targets) & set(v_attended)
     if hit:
         names = ", ".join(targets[i] for i in hit)
-        s["target_school"] = Signal(1.0, f"Studies or studied at {names}, a school you are aiming for.")
+        s["target_school"] = Signal(1.0, i18n.reason("target_school", lang, names=names))
 
     interests_u = _tags(u, "INTERESTED_IN")
     interests_v = _tags(v, "INTERESTED_IN")
@@ -87,38 +88,38 @@ def _signals(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int],
     if common:
         jaccard = len(common) / len(interests_u | interests_v)
         names = ", ".join(sorted(common)[:3]).replace("-", " ")
-        s["interests"] = Signal(min(1.0, jaccard * 2), f"Shared interests: {names}.")
+        s["interests"] = Signal(min(1.0, jaccard * 2), i18n.reason("interests", lang, names=names))
 
     if v.housing_status == "found" and city_u and v.city_current.lower() == city_u.lower():
-        s["housing_exp"] = Signal(1.0, f"Already found student accommodation in {v.city_current}.")
+        s["housing_exp"] = Signal(1.0, i18n.reason("housing_exp", lang, city=v.city_current))
 
     if v.is_international and v.arrival_stage == "settled":
-        s["admin_exp"] = Signal(1.0, "Already went through the French paperwork as an international student.")
+        s["admin_exp"] = Signal(1.0, i18n.reason("admin_exp", lang))
 
     if u.is_international and v.origin_country and v.origin_country == u.origin_country:
-        s["same_origin"] = Signal(1.0, f"Also came from {v.origin_country}.")
+        s["same_origin"] = Signal(1.0, i18n.reason("same_origin", lang, country=v.origin_country))
 
     internships = [x for x in v.experiences if x.kind == "internship"]
     if internships:
         same_city = [x for x in internships if x.company.city.lower() == (u.city_destination or u.city_current).lower()]
         value = min(1.0, 0.6 + 0.2 * len(internships) + (0.2 if same_city else 0))
-        where = f" at {internships[0].company.name}" if internships else ""
-        s["internship_exp"] = Signal(value, f"Did an internship{where}.")
+        s["internship_exp"] = Signal(value, i18n.reason("internship_at", lang, company=internships[0].company.name))
 
     answers = accepted_counts.get(v.id, 0)
     if answers:
-        plural = "s" if answers > 1 else ""
-        s["community"] = Signal(min(1.0, answers / 2), f"{answers} accepted answer{plural} on {label} questions.")
+        key = "community_one" if answers == 1 else "community_many"
+        s["community"] = Signal(min(1.0, answers / 2), i18n.reason(key, lang, n=answers, need=i18n.need_word(need, lang)))
 
     if quest_xp > 0 and any(key in WEIGHTS[need] for key in s):
-        s["quest_xp"] = Signal(min(1.0, quest_xp / QUEST_XP_FULL_WEIGHT), f"{quest_xp} XP from completed quests.")
+        s["quest_xp"] = Signal(min(1.0, quest_xp / QUEST_XP_FULL_WEIGHT), i18n.reason("quest_xp", lang, xp=quest_xp))
 
     return s
 
 
-def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int) -> tuple[float, list[str]]:
+def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], quest_xp: int,
+          lang: str = "en") -> tuple[float, list[str]]:
     weights = WEIGHTS[need]
-    signals = _signals(u, v, need, accepted_counts, quest_xp)
+    signals = _signals(u, v, need, accepted_counts, quest_xp, lang)
     total = 0.0
     contributions = []
     for key, w in weights.items():
@@ -130,7 +131,7 @@ def score(u: Profile, v: Profile, need: str, accepted_counts: dict[int, int], qu
     return round(total, 3), [reason for _, reason in contributions]
 
 
-def recommend(db: Session, user: Profile, need: str, limit: int = 6) -> list[dict]:
+def recommend(db: Session, user: Profile, need: str, limit: int = 6, lang: str = "en") -> list[dict]:
     if need not in WEIGHTS:
         raise ValueError(f"Unknown need: {need}")
     accepted = questions.accepted_answer_counts(db, NEEDS[need]["question_category"])
@@ -140,7 +141,7 @@ def recommend(db: Session, user: Profile, need: str, limit: int = 6) -> list[dic
         if v.id == user.id:
             continue
         quest_xp = xp_by_profile.get(v.id, 0)
-        total, reasons = score(user, v, need, accepted, quest_xp)
+        total, reasons = score(user, v, need, accepted, quest_xp, lang)
         if total < MIN_SCORE:
             continue
         results.append({"profile_id": v.id, "quest_xp": quest_xp, "score": total, "reasons": reasons, "profile": v})

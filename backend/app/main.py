@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import i18n
 from .bootstrap import initialize_database
 from .routers import (
     auth,
@@ -41,6 +42,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def request_language(request: Request, call_next):
+    """X-Lang (en | fr) for the whole request; see app/i18n.py."""
+    token = i18n.set_request_lang(request.headers.get("x-lang"))
+    try:
+        return await call_next(request)
+    finally:
+        i18n.reset_request_lang(token)
 
 
 @app.exception_handler(ServiceError)

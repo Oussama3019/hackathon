@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { t } from "../lib/i18n";
 import type { EducationRecord } from "../types";
 
 const STEP = {
@@ -11,7 +12,7 @@ const STEP = {
 export default function Journey({ education, compact = false }: { education: EducationRecord[]; compact?: boolean }) {
   const order = { PAST: 0, CURRENT: 1, TARGET: 2 };
   const items = [...education].sort((a, b) => order[a.status] - order[b.status] || (a.start_year ?? 0) - (b.start_year ?? 0));
-  if (!items.length) return <p className="text-sm text-ink-soft">No schools yet.</p>;
+  if (!items.length) return <p className="text-sm text-ink-soft">{t("No schools yet.")}</p>;
   return (
     <ol className={`relative grid gap-4 ${compact ? "" : "md:grid-cols-3"}`}>
       {items.map((e, i) => (
@@ -23,8 +24,8 @@ export default function Journey({ education, compact = false }: { education: Edu
           )}
           <div className={`card-flat h-full p-4`}>
             <div className="flex items-center justify-between gap-2">
-              <span className={`chip ${STEP[e.status].cls}`}>{STEP[e.status].label}</span>
-              <span className="hand text-lg text-ink-soft">{STEP[e.status].note}</span>
+              <span className={`chip ${STEP[e.status].cls}`}>{t(STEP[e.status].label)}</span>
+              <span className="hand text-lg text-ink-soft">{t(STEP[e.status].note)}</span>
             </div>
             <Link to={`/schools/${e.school.id}`} className="mt-3 flex items-center gap-2 font-display text-lg font-extrabold hover:underline">
               <span>{e.school.emoji}</span>
@@ -37,7 +38,7 @@ export default function Journey({ education, compact = false }: { education: Edu
             </div>
             {e.status !== "TARGET" && (
               <div className="mt-2 text-[11px] text-ink-soft">
-                {e.attendance_verified ? "✅ attendance verified" : "self-declared"}
+                {e.attendance_verified ? `✅ ${t("attendance verified")}` : t("self-declared")}
               </div>
             )}
           </div>

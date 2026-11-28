@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Avatar, Empty, Loading, PageHeader, PersonLine, useToast } from "../components/ui";
+import { t } from "../lib/i18n";
 import { NEED_META, timeAgo } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { ChatMessage, Connection } from "../types";
@@ -53,8 +54,8 @@ function Conversation({ id, onSent }: { id: number; onSent: () => void }) {
         ))}
       </div>
       <form onSubmit={send} className="flex gap-2 border-t-2 border-ink p-3">
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message…" aria-label="Message" />
-        <button className="btn btn-ink" disabled={!text.trim()}>Send</button>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Write a message…")} aria-label={t("Message")} />
+        <button className="btn btn-ink" disabled={!text.trim()}>{t("Send")}</button>
       </form>
     </div>
   );
@@ -68,7 +69,7 @@ export default function Inbox() {
 
   const respond = async (c: Connection, accept: boolean) => {
     await api(`/connections/${c.id}/respond`, { body: { accept } });
-    toast(accept ? `You're now connected with ${c.other.full_name.split(" ")[0]}!` : "Request declined", accept ? "🤝" : "👌");
+    toast(accept ? t("You're now connected with {name}!", { name: c.other.full_name.split(" ")[0] }) : t("Request declined"), accept ? "🤝" : "👌");
     await reload();
     if (accept) setParams({ c: String(c.id) });
   };
@@ -78,21 +79,21 @@ export default function Inbox() {
 
   return (
     <div>
-      <PageHeader kicker="your people" title="Inbox" emoji="📬">
-        Contact requests and conversations with the students you connected with.
+      <PageHeader kicker={t("your people")} title={t("Inbox")} emoji="📬">
+        {t("Contact requests and conversations with the students you connected with.")}
       </PageHeader>
 
       {data.incoming.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-xl font-extrabold">✋ Requests for you</h2>
+          <h2 className="mb-3 text-xl font-extrabold">✋ {t("Requests for you")}</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {data.incoming.map((c) => (
               <div key={c.id} className="card tape bg-sun-soft p-5">
                 <PersonLine profile={c.other} sub={`${c.need ? `${NEED_META[c.need]?.emoji} ${NEED_META[c.need]?.label} · ` : ""}${timeAgo(c.created_at)}`} />
                 <p className="mt-3 text-sm">“{c.message}”</p>
                 <div className="mt-4 flex gap-2">
-                  <button className="btn btn-sm btn-mint" onClick={() => respond(c, true)}>✔ Accept</button>
-                  <button className="btn btn-sm" onClick={() => respond(c, false)}>Decline</button>
+                  <button className="btn btn-sm btn-mint" onClick={() => respond(c, true)}>✔ {t("Accept")}</button>
+                  <button className="btn btn-sm" onClick={() => respond(c, false)}>{t("Decline")}</button>
                 </div>
               </div>
             ))}
@@ -102,8 +103,8 @@ export default function Inbox() {
 
       <section className="grid grid-cols-1 gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className="min-w-0 space-y-2">
-          <h2 className="mb-1 text-xl font-extrabold">💬 Conversations</h2>
-          {data.accepted.length === 0 && <p className="text-sm text-ink-soft">No conversation yet.</p>}
+          <h2 className="mb-1 text-xl font-extrabold">💬 {t("Conversations")}</h2>
+          {data.accepted.length === 0 && <p className="text-sm text-ink-soft">{t("No conversation yet.")}</p>}
           {data.accepted.map((c) => (
             <button
               key={c.id}
@@ -114,14 +115,14 @@ export default function Inbox() {
                 <Avatar profile={c.other} size="sm" />
                 <span className="min-w-0">
                   <span className="block truncate font-bold">{c.other.full_name}</span>
-                  <span className="block truncate text-xs text-ink-soft">{c.last_message ? `${c.last_message.mine ? "You: " : ""}${c.last_message.body}` : "Say hello!"}</span>
+                  <span className="block truncate text-xs text-ink-soft">{c.last_message ? `${c.last_message.mine ? t("You: ") : ""}${c.last_message.body}` : t("Say hello!")}</span>
                 </span>
               </span>
             </button>
           ))}
           {data.outgoing.length > 0 && (
             <div className="pt-4">
-              <h3 className="mb-2 text-sm font-extrabold text-ink-soft">⏳ Waiting for an answer</h3>
+              <h3 className="mb-2 text-sm font-extrabold text-ink-soft">⏳ {t("Waiting for an answer")}</h3>
               {data.outgoing.map((c) => (
                 <div key={c.id} className="mb-2 rounded-2xl border-2 border-dashed border-ink/30 p-2">
                   <PersonLine profile={c.other} sub={timeAgo(c.created_at)} />
@@ -133,8 +134,8 @@ export default function Inbox() {
         {selected ? (
           <Conversation key={selected} id={selected} onSent={reload} />
         ) : (
-          <Empty emoji="💌" title="No conversation selected">
-            Find someone in <Link to="/people" className="font-bold underline">People</Link> and send a request.
+          <Empty emoji="💌" title={t("No conversation selected")}>
+            {t("Find someone in")} <Link to="/people" className="font-bold underline">{t("People")}</Link> {t("and send a request.")}
           </Empty>
         )}
       </section>

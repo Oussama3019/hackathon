@@ -4,6 +4,7 @@ import ConnectButton from "../components/ConnectButton";
 import Journey from "../components/Journey";
 import { Avatar, ErrorBox, Loading } from "../components/ui";
 import { useAuth } from "../lib/auth";
+import { t } from "../lib/i18n";
 import { STATUS_LABEL } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { ConnectionState, Profile, Reputation } from "../types";
@@ -37,7 +38,7 @@ export default function ProfilePage() {
             <p className="mt-1 text-lg">{p.headline}</p>
             <p className="mt-1 text-sm text-ink-soft">
               📍 {p.city_current}
-              {p.city_destination && p.arrival_stage === "before_arrival" && ` → ${p.city_destination}`} · from {p.origin_country}
+              {p.city_destination && p.arrival_stage === "before_arrival" && ` → ${p.city_destination}`} · {t("from {country}", { country: p.origin_country })}
               {p.languages.length > 0 && ` · 🗣️ ${p.languages.join(", ")}`}
             </p>
             {p.role === "student" && (
@@ -50,7 +51,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex gap-2">
             {isMe ? (
-              <Link to="/profile/edit" className="btn btn-sun">✏️ Edit my journey</Link>
+              <Link to="/profile/edit" className="btn btn-sun">✏️ {t("Edit my journey")}</Link>
             ) : (
               user && <ConnectButton profile={p} connection={connection} onChange={setConn} />
             )}
@@ -63,21 +64,20 @@ export default function ProfilePage() {
         <section className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="card-flat p-5">
             <LevelBar level={progress.data.level} />
-            <p className="mt-4 text-sm"><strong>{progress.data.quest_xp} quest XP</strong> earned from completed quests and used in people matching.</p>
+            <p className="mt-4 text-sm"><strong>{t("{n} quest XP", { n: progress.data.quest_xp })}</strong> {t("earned from completed quests and used in people matching.")}</p>
           </div>
           <div className="card-flat p-5">
-            <h2 className="font-extrabold">🏅 Track record</h2>
+            <h2 className="font-extrabold">🏅 {t("Track record")}</h2>
             {progress.data.track_record === "new" ? (
-              <p className="mt-1 text-sm text-ink-soft">Just getting started: not enough confirmed activity yet to judge.</p>
+              <p className="mt-1 text-sm text-ink-soft">{t("Just getting started: not enough confirmed activity yet to judge.")}</p>
             ) : (
               <p className="mono mt-1 text-sm">
-                {progress.data.stats.quests_completed} quests · {progress.data.stats.students_helped} students helped ·{" "}
-                {progress.data.stats.knowledge_cards} cards
+                {t("{q} quests · {h} students helped · {c} cards", { q: progress.data.stats.quests_completed, h: progress.data.stats.students_helped, c: progress.data.stats.knowledge_cards })}
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               {progress.data.badges.map((b) => (
-                <span key={b.key} className="chip bg-sun-soft px-3 py-1 text-sm">{b.emoji} {b.label}</span>
+                <span key={b.key} className="chip bg-sun-soft px-3 py-1 text-sm">{b.emoji} {t(b.label)}</span>
               ))}
             </div>
           </div>
@@ -85,20 +85,20 @@ export default function ProfilePage() {
       )}
 
       <section>
-        <h2 className="mb-4 text-2xl font-extrabold">🎓 Academic journey</h2>
+        <h2 className="mb-4 text-2xl font-extrabold">🎓 {t("Academic journey")}</h2>
         <Journey education={p.education} />
       </section>
 
       <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {(Object.keys(INTENT) as (keyof typeof INTENT)[]).map((intent) => {
-          const tags = p.tags.filter((t) => t.intent === intent);
+          const tags = p.tags.filter((tag) => tag.intent === intent);
           return (
             <div key={intent} className={`card-flat p-4 ${INTENT[intent].cls}`}>
               <h3 className="font-extrabold">
-                {INTENT[intent].emoji} {INTENT[intent].title}
+                {INTENT[intent].emoji} {t(INTENT[intent].title)}
               </h3>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {tags.length ? tags.map((t) => <span key={t.slug} className="chip">{t.label}</span>) : <span className="text-sm text-ink-soft">—</span>}
+                {tags.length ? tags.map((tag) => <span key={tag.slug} className="chip">{t(tag.label)}</span>) : <span className="text-sm text-ink-soft">—</span>}
               </div>
             </div>
           );
@@ -107,13 +107,13 @@ export default function ProfilePage() {
 
       {p.experiences.length > 0 && (
         <section>
-          <h2 className="mb-4 text-2xl font-extrabold">💼 Experience</h2>
+          <h2 className="mb-4 text-2xl font-extrabold">💼 {t("Experience")}</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {p.experiences.map((x) => (
               <div key={x.id} className="card-flat p-4">
                 <div className="flex items-center justify-between gap-2">
                   <b>{x.title}</b>
-                  <span className="chip bg-paper-2">{x.kind} · {x.year}</span>
+                  <span className="chip bg-paper-2">{t(x.kind)} · {x.year}</span>
                 </div>
                 <div className="text-sm text-ink-soft">{x.company.name} · {x.company.city}</div>
                 {x.description && <p className="mt-2 text-sm">{x.description}</p>}

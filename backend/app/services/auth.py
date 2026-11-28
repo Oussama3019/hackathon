@@ -5,6 +5,7 @@ import secrets
 
 from sqlalchemy.orm import Session
 
+from .. import i18n
 from .. import serializers as ser
 from ..dao import auth as sessions, profiles
 from ..models import Profile
@@ -48,12 +49,13 @@ DEMO_ACCOUNTS = [
 DEMO_PASSWORD = "rennes2026"
 
 
-def demo_accounts(db: Session):
+def demo_accounts(db: Session, lang: str = "en"):
     out = []
     for email, blurb in DEMO_ACCOUNTS:
         p = profiles.by_email(db, email)
         if p:
-            out.append({"email": email, "blurb": blurb, "profile": ser.profile_card(p)})
+            text = i18n.DEMO_BLURBS_FR.get(email, blurb) if lang == "fr" else blurb
+            out.append({"email": email, "blurb": text, "profile": ser.profile_card(p)})
     return {"accounts": out, "password": DEMO_PASSWORD}
 
 

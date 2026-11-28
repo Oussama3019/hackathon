@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { t } from "../lib/i18n";
 import { COLOR_BG, NEED_META } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { Recommendation } from "../types";
@@ -8,7 +9,7 @@ import { Avatar, Empty, ErrorBox, Loading, ScoreSticker } from "./ui";
 
 export function NeedPicker({ value, onChange }: { value: string; onChange: (n: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-2" role="tablist" aria-label="What do you need help with?">
+    <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("What do you need help with?")}>
       {Object.entries(NEED_META).map(([key, n]) => {
         const active = key === value;
         return (
@@ -46,7 +47,7 @@ export function RecommendationCard({ rec, need }: { rec: Recommendation; need: s
         </div>
         <div className="flex flex-col items-end gap-1">
           <ScoreSticker percent={rec.percent} />
-          <span className="mono whitespace-nowrap text-xs">{rec.quest_xp} quest XP</span>
+          <span className="mono whitespace-nowrap text-xs">{t("{n} quest XP", { n: rec.quest_xp })}</span>
         </div>
       </div>
       <ul className="space-y-1 text-sm">
@@ -60,7 +61,7 @@ export function RecommendationCard({ rec, need }: { rec: Recommendation; need: s
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         <ConnectButton profile={p} connection={connection} need={need} onChange={setConnection} size="sm" />
         <Link to={`/profile/${p.id}`} className="btn btn-sm">
-          Profile
+          {t("Profile")}
         </Link>
       </div>
     </article>
@@ -71,13 +72,13 @@ export function RecommendationList({ need, limit, cols = 3 }: { need: string; li
   const { data, error, loading, reload } = useApi<{ need: string; results: Recommendation[] }>(
     `/recommendations?need=${need}`
   );
-  if (loading && !data) return <Loading label="Finding your people…" />;
+  if (loading && !data) return <Loading label={t("Finding your people…")} />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   const results = (data?.results ?? []).slice(0, limit);
   if (!results.length)
     return (
-      <Empty emoji="🔭" title="Nobody yet for this need">
-        <Link to="/quests/new" className="btn btn-sun">Post a quest</Link>
+      <Empty emoji="🔭" title={t("Nobody yet for this need")}>
+        <Link to="/quests/new" className="btn btn-sun">{t("Post a quest")}</Link>
       </Empty>
     );
   return (

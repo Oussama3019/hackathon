@@ -103,7 +103,7 @@ Actions that can pay return `earned: [{profile_id, xp, coins, reason}]`; the fro
 | Route | Page |
 | --- | --- |
 | `/quests` | The Quest Board: newspaper masthead, category directory, pinned flyers |
-| `/quests/new?category=&chain=` | Category → Details → Review & post. From a step: `?step=&category=&kind=&mode=&title=` pre-fills it |
+| `/quests/new?category=&chain=` | Category → Details → Review & post |
 | `/quests/:id` | The flyer, the lifecycle tracker, the action panel (join / mark done / confirm / write the card…) |
 | `/chains`, `/chains/:id` | Chains as a trail of stops, "pay it forward" call to action |
 | `/knowledge`, `/knowledge/:id` | Cards split into *personal experience*, *community recommendations*, *official resources* |
@@ -114,38 +114,29 @@ tabs = taken spots), `.stamp` (rubber stamp for DONE / TO CONFIRM / DISPUTED), `
 `.kicker` / `.mono` (Space Mono, the classified-ads typewriter voice), `.masthead-rule`.
 Category colours: Find = sun, Social = pink, Help = sky, Challenges = mint (`lib/quests.ts`).
 
-## 5b. The journey: roadmap steps and quests are one thing
+## 5b. Quests in the journey: after settling in
 
-The home page (`/home`, `pages/Journey.tsx`) mixes the profile and the roadmap: a profile banner (who I am,
-situation, steps done), **my road** (past school → *you are here* → target school, a swipeable strip on phones),
-the steps, and a side column with my active quests, my level and badges, and *About me* (bio, needs, interests).
-Each step (`components/JourneyStep.tsx`) carries
-everything that gets it done: open quests from the board (`QuestRow`), students who can help, a knowledge card
-when one is really about the step, the guides, and an **Ask the community for help** button.
+The order of a student's life drives the app: **settle in** (the A→Z roadmap on `/home`), **explore** (schools,
+city, guides), **meet people**, then — once settled — **quests**. So:
 
-- The mapping lives in `backend/app/services/journey.py` (`STEPS`): for each task template key, the quest
-  category/kinds that help, the words that make a knowledge card relevant, and the pre-filled quest to post.
-- `GET /api/roadmap` returns, for each open step, `quests`, `knowledge`, `ask` and `link` besides `helpers`.
-- A quest posted from a step stores it in `details.step` (`POST /api/quests` with `step`; 404 if the step is
-  not on your roadmap). Posting moves the step to *in progress*; when the quest is **completed**, the step is
-  ticked for its creator (`journey.complete_step`, called from `_finalise`).
-- On the board, flyers that help with one of my open steps say so (`for_step`), and the *For you* feed ranks
-  them first. A quest page links back to the step (`roadmap_step`).
-- Settled students (no steps left) see newcomers' requests instead: their journey becomes helping.
+- The menu reads *My journey → Explore → People → Quests*; there is no "Post a quest" button in the header.
+- Roadmap steps do not list quests. A stuck student asks the **Q&A forum**: *Ask the forum* opens
+  `/community?ask=1&category=&title=` pre-filled (`journey.FORUM_ASK`).
+- The journey timeline ends with **E · Explore & join in**, which points to Explore and to the Quests page.
+- On the board, flyers that help with one of my open steps still say so (`for_step`, title in the request
+  language), and a quest posted with `step` still ticks that step when it is completed (`journey.complete_step`).
 
 ## 6. Demo scenario (spec §12.1)
 
 Reset first: `cd backend` then `.venv\Scripts\python -m app.seed`. Use the **Switch demo account** in the account menu to change
 account in one click.
 
-1. **Alex** → *My journey* (home): 1 of 10 steps done, the visa step open with its guide and helpers.
-2. Open the step *Find accommodation*: a flatshare offer from the board, Sarah and Yasmine, the housing guides →
-   *Ask the community for help* → the form opens pre-filled (housing request, title) → add the budget and a
-   description → *Review quest* → *Post quest*. The step moves to "in progress".
+1. **Alex** → *My journey* (home): the A→Z roadmap, phase A *Before you leave* open on the CVEC/visa step.
+2. *Quests* (last item of the menu) → *Post a quest* → Find & Exchange → *I'm looking for…* → housing →
+   "Looking for a room in Rennes from January", budget 450 → *Review quest* → *Post quest*.
 3. 🎭 **Sarah** → open the quest → *I can help* (Sarah's home later shows the confirmation banner).
 4. 🎭 **Alex** → *Mark as done* → Sarah is ticked → *Ask them to confirm*.
-   🎭 **Sarah** → *Yes, confirm* → **+60 XP +25 🪙**, Sarah reaches level 2 — and *Find accommodation* is
-   ticked on Alex's journey (2 of 10).
+   🎭 **Sarah** → *Yes, confirm* → **+60 XP +25 🪙**, Sarah reaches level 2.
 5. 🎭 **Alex** → *Share what you learned* → publish the card → **+30 XP +10 🪙**.
 6. *Quest chains* → "Your first month in Rennes" (2/4 stops done) → stop 3, *Welcome coffee* → *Count me in*.
 7. *Rewards*: Alex has 50 XP and 15 🪙 (5 from an earlier meetup + 10 from the card) → redeem *A free coffee* →
@@ -161,6 +152,6 @@ between chain stops (the `prerequisite_item_id` column exists but is not used ye
 
 ## Posting and quest XP
 
-Use **Post** in the mobile navigation or **Post a quest** in the desktop header. Choose a category, describe the quest, then review the flyer, set its visibility and publish. The new quest opens immediately. Use **Mine** on the board to find it again.
+Open **Quests** (last item of the menu) and use **Post a quest** on the board. Choose a category, describe the quest, then review the flyer, set its visibility and publish. The new quest opens immediately. Use **Mine** on the board to find it again.
 
 People matching uses XP earned from completed quests. It reads the points ledger and excludes knowledge-card rewards and Campus Coins. The XP portion reaches full weight at 100 points. The wallet also includes XP earned for knowledge cards.

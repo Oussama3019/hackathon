@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { NeedPicker, RecommendationList } from "../components/Matching";
 import { PageHeader } from "../components/ui";
+import { t } from "../lib/i18n";
 import { NEED_META } from "../lib/meta";
 import { useApi } from "../lib/useApi";
 import type { Need } from "../types";
@@ -26,8 +27,8 @@ export default function People() {
 
   return (
     <div>
-      <PageHeader kicker="contextual matching" title="Who can help you?" emoji="🤝">
-        Pick what you need. We rank students by how well they can help with <i>that</i>, and say why.
+      <PageHeader kicker={t("contextual matching")} title={t("Who can help you?")} emoji="🤝">
+        {t("Pick what you need. We rank students by how well they can help with that, and say why.")}
       </PageHeader>
 
       {need && (
@@ -36,18 +37,18 @@ export default function People() {
           {weights && (
             <details className="mt-3 text-sm">
               <summary className="cursor-pointer font-bold text-ink-soft">
-                How is “{NEED_META[need]?.label}” ranked?
+                {t("How is “{need}” ranked?", { need: NEED_META[need]?.label ?? need })}
               </summary>
               <ul className="mono mt-2 flex flex-wrap gap-2 text-xs">
                 {Object.entries(weights)
                   .sort((a, b) => b[1] - a[1])
                   .map(([k, w]) => (
                     <li key={k} className="chip bg-white">
-                      {SIGNAL_LABEL[k] ?? k} · {Math.round(w * 100)}%
+                      {t(SIGNAL_LABEL[k] ?? k)} · {Math.round(w * 100)}%
                     </li>
                   ))}
               </ul>
-              <p className="mt-2 text-xs text-ink-soft">An explainable relevance score, not a probability.</p>
+              <p className="mt-2 text-xs text-ink-soft">{t("An explainable relevance score, not a probability.")}</p>
             </details>
           )}
           <div className="mt-6">

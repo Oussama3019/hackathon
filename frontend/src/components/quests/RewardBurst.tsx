@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../../lib/i18n";
 import type { Earned } from "../../types";
 
 /** Call after an action that may pay rewards: shows the stamp and refreshes the wallet pill. */
@@ -31,10 +32,10 @@ export default function RewardBurst() {
   return (
     <div className="pointer-events-none fixed inset-0 z-[1200] grid place-items-center bg-ink/10" role="status">
       <div className="animate-stamp rounded-3xl border-4 border-ink bg-sun px-10 py-7 text-center shadow-pop-lg">
-        <div className="kicker">reward confirmed</div>
+        <div className="kicker">{t("reward confirmed")}</div>
         <div className="mt-1 font-display text-5xl font-extrabold">+{xp} XP</div>
         <div className="mono mt-1 text-2xl font-bold">+{coins} 🪙 Campus Coins</div>
-        <div className="hand mt-2 text-2xl">{items[0].reason}</div>
+        <div className="hand mt-2 text-2xl">{t(items[0].reason)}</div>
       </div>
     </div>
   );

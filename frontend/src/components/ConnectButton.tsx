@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import { t } from "../lib/i18n";
 import { NEED_META } from "../lib/meta";
 import type { ConnectionState, ProfileCard } from "../types";
 import { Modal, useToast } from "./ui";
 
 const TEMPLATES: Record<string, (name: string) => string> = {
-  housing: (n) => `Hi ${n}! I'm moving to Rennes soon and looking for a place. Could you share how you found yours?`,
-  administration: (n) => `Hi ${n}! I'm going through the French paperwork (visa, CAF…). Could I ask you a few questions?`,
-  orientation: (n) => `Hi ${n}! I'm interested in your programme. Would you have 10 minutes to tell me about it?`,
-  internship: (n) => `Hi ${n}! I'm looking for an internship. Could you tell me how you found yours?`,
-  student_life: (n) => `Hi ${n}! I'm new here and would love some tips to meet people.`,
+  housing: (n) => t("Hi {name}! I'm moving to Rennes soon and looking for a place. Could you share how you found yours?", { name: n }),
+  administration: (n) => t("Hi {name}! I'm going through the French paperwork (visa, CAF…). Could I ask you a few questions?", { name: n }),
+  orientation: (n) => t("Hi {name}! I'm interested in your programme. Would you have 10 minutes to tell me about it?", { name: n }),
+  internship: (n) => t("Hi {name}! I'm looking for an internship. Could you tell me how you found yours?", { name: n }),
+  student_life: (n) => t("Hi {name}! I'm new here and would love some tips to meet people.", { name: n }),
 };
 
 export default function ConnectButton({
@@ -28,7 +29,7 @@ export default function ConnectButton({
 }) {
   const firstName = profile.full_name.split(" ")[0];
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState((need && TEMPLATES[need]?.(firstName)) || `Hi ${firstName}! `);
+  const [message, setMessage] = useState((need && TEMPLATES[need]?.(firstName)) || t("Hi {name}! ", { name: firstName }));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
@@ -37,16 +38,16 @@ export default function ConnectButton({
   if (connection?.status === "ACCEPTED") {
     return (
       <Link to={`/inbox?c=${connection.id}`} className={`${cls} btn-mint`}>
-        💬 Message
+        💬 {t("Message")}
       </Link>
     );
   }
   if (connection?.status === "PENDING") {
     return connection.outgoing ? (
-      <span className={`${cls} cursor-default bg-paper-2`}>⏳ Request sent</span>
+      <span className={`${cls} cursor-default bg-paper-2`}>⏳ {t("Request sent")}</span>
     ) : (
       <Link to="/inbox" className={`${cls} btn-sun`}>
-        📬 Answer request
+        📬 {t("Answer request")}
       </Link>
     );
   }
@@ -59,7 +60,7 @@ export default function ConnectButton({
         body: { recipient_id: profile.id, message, need: need ?? null },
       });
       onChange?.({ id: c.id, status: "PENDING", outgoing: true });
-      toast(`Request sent to ${firstName}!`, "📨");
+      toast(t("Request sent to {name}!", { name: firstName }), "📨");
       setOpen(false);
     } catch (e: any) {
       setError(e.message);
@@ -71,16 +72,16 @@ export default function ConnectButton({
   return (
     <>
       <button className={`${cls} btn-sun`} onClick={() => setOpen(true)}>
-        👋 Connect
+        👋 {t("Connect")}
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={`Say hi to ${firstName}`}>
+      <Modal open={open} onClose={() => setOpen(false)} title={t("Say hi to {name}", { name: firstName })}>
         {need && NEED_META[need] && (
           <p className="mb-3 text-sm text-ink-soft">
-            About: <b>{NEED_META[need].emoji} {NEED_META[need].label}</b>
+            {t("About:")} <b>{NEED_META[need].emoji} {NEED_META[need].label}</b>
           </p>
         )}
         <label className="label" htmlFor="connect-msg">
-          Your message
+          {t("Your message")}
         </label>
         <textarea
           id="connect-msg"
@@ -90,15 +91,15 @@ export default function ConnectButton({
           maxLength={1000}
         />
         <p className="mt-2 text-xs text-ink-soft">
-          {firstName} can accept or decline. Once accepted, you can chat in your inbox.
+          {t("{name} can accept or decline. Once accepted, you can chat in your inbox.", { name: firstName })}
         </p>
         {error && <p className="mt-2 text-sm font-bold text-tomato">{error}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <button className="btn" onClick={() => setOpen(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button className="btn btn-ink" onClick={send} disabled={sending || message.trim().length < 5}>
-            {sending ? "Sending…" : "Send request ✈️"}
+            {sending ? t("Sending…") : t("Send request ✈️")}
           </button>
         </div>
       </Modal>

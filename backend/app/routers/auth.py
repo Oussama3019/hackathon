@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..i18n import get_lang
 from ..models import Profile
 from ..schemas import LoginIn
 from ..security import get_current_user
@@ -11,8 +12,8 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 @router.get("/demo-accounts")
-def demo_accounts(db: Session = Depends(get_db)):
-    return service.demo_accounts(db=db)
+def demo_accounts(db: Session = Depends(get_db), lang: str = Depends(get_lang)):
+    return service.demo_accounts(db=db, lang=lang)
 
 
 @router.post("/login")
